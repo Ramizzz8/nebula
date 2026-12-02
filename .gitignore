@@ -25,3 +25,6 @@ playwright-report/
 .DS_Store
 Thumbs.db
 *.log
+
+# Salidas locales
+salida-check/
