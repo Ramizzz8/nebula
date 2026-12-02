@@ -6,6 +6,9 @@
 
 export type NoteSource = 'claude' | 'chatgpt' | 'manual' | 'vault'
 
+/** Qué representa la nota dentro de su fuente. */
+export type NoteKind = 'conversation' | 'memory' | 'project' | 'document' | 'note'
+
 export type Note = {
   /** Hash estable (p. ej. del id de conversación original), no cambia al reimportar. */
   id: string
@@ -15,6 +18,9 @@ export type Note = {
   /** Carpeta de primer nivel: se convierte en una constelación de la galaxia. */
   group: string
   source: NoteSource
+  kind: NoteKind
+  /** Id original en la fuente (uuid de conversación, ruta de memoria…). */
+  sourceId?: string
   /** Fechas en ISO 8601. */
   created: string
   updated: string
