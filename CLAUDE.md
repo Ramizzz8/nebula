@@ -7,8 +7,8 @@ Plan completo: `docs/PLAN-nebula-mvp.md` (copia del plan original). Este fichero
 ## Forma de trabajar (acordada con Andrés)
 
 - Todo en **español** (código en inglés, textos de UI, commits y documentación en español).
-- **Fase a fase y en orden.** Al terminar una fase: parar, enseñar lo hecho (capturas/demo + cómo probarlo) y **esperar su OK**.
-- Si una decisión del plan parece mala o mejorable, **decirlo antes** de implementarla.
+- **Fase a fase y en orden.** Al terminar una fase: parar, enseñar lo hecho (demo que pueda probar + cómo probarlo) y **esperar su OK**.
+- **Autonomía dentro de la fase (acordado el 2026-12-02, le resultaba tedioso aprobar cada detalle):** las decisiones técnicas las toma Claude con criterio razonable y las apunta en "Decisiones tomadas". Solo se pregunta durante una fase si es una decisión de producto importante, si hace falta algo del usuario (ficheros, cuentas) o si aparece un problema serio. Nada de pedir aprobación de planes detallados por pasos.
 - **No inventar formatos** de APIs ni exportaciones: documentación oficial actual o ficheros reales del usuario.
 - **Commits pequeños** y descriptivos al acabar cada paso que funcione.
 - Explicar brevemente las decisiones técnicas importantes, en términos de producto e ingeniería. Es un **proyecto personal**: nada de enfoque escolar (ni "defenderlo", ni memorias, ni requisitos de curso).
