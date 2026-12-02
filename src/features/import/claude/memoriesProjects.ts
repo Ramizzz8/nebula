@@ -150,12 +150,16 @@ export function memoriesToNotes(
   }
 
   for (const file of files) {
+    // Rutas reales: "/memories/areas/x.md", "/memories/projects/<uuid proyecto>/index.md"…
     const segments = file.path.split('/').filter(Boolean)
+    if (segments[0]?.toLowerCase() === 'memories') segments.shift()
     const fileName = segments.pop() ?? 'memoria.md'
     const { data, body } = splitFrontmatter(file.content)
+    // Ficheros con solo frontmatter (índices vacíos): no aportan nada como nota.
+    if (!body.trim()) continue
     const title = str(data.name) || basenameWithoutExt(fileName)
     const description = str(data.description)
-    const dir = segments.map((s) => sanitizeFileName(s, 'carpeta')).join('/')
+    const dir = segments.map((s) => sanitizeFileName(projectNames.get(s) ?? s, 'carpeta')).join('/')
     const updated = str(file.updated_at) || latest
     notes.push(
       baseNote({

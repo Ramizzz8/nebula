@@ -44,6 +44,13 @@ describe('proyectos y memorias de Claude', () => {
     expect(byPath.has('AI Chats/Claude/Memoria/MEMORY.md')).toBe(true)
   })
 
+  it('quita la carpeta memories, pone el nombre del proyecto y omite ficheros vacíos', () => {
+    expect(
+      byPath.get('AI Chats/Claude/Memoria/projects/Tienda online/decisiones.md')!.content,
+    ).toBe('Usar Stripe.\n')
+    expect(notes.some((n) => n.path.endsWith('/index.md'))).toBe(false)
+  })
+
   it('no duplica la memoria de un proyecto que ya está en su nota', () => {
     expect(notes.some((n) => n.title.startsWith('Memoria de proyecto'))).toBe(false)
   })

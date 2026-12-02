@@ -181,6 +181,16 @@ export function claudeMemories(): ClaudeMemories {
         content: '- [Usuario](perfil/usuario.md)',
         updated_at: '2026-11-20T10:00:00Z',
       },
+      {
+        path: '/memories/projects/proj-1/decisiones.md',
+        content: '---\nname: decisiones\n---\n\nUsar Stripe.',
+        updated_at: '2026-11-21T10:00:00Z',
+      },
+      {
+        path: '/memories/projects/proj-1/index.md',
+        content: '---\nname: index\n---\n',
+        updated_at: '2026-11-21T10:00:00Z',
+      },
     ],
   }
 }
