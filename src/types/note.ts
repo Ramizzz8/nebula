@@ -1,0 +1,38 @@
+/**
+ * Modelo de datos central (sección 4 del plan).
+ * Una nota es la unidad de todo: importador, vault, buscador, galaxia y chat
+ * trabajan con este tipo y no con los formatos originales de cada proveedor.
+ */
+
+export type NoteSource = 'claude' | 'chatgpt' | 'manual' | 'vault'
+
+export type Note = {
+  /** Hash estable (p. ej. del id de conversación original), no cambia al reimportar. */
+  id: string
+  title: string
+  /** Ruta dentro del vault, p. ej. "AI Chats/Claude/2026-11-05 Configurar CORS.md". */
+  path: string
+  /** Carpeta de primer nivel: se convierte en una constelación de la galaxia. */
+  group: string
+  source: NoteSource
+  /** Fechas en ISO 8601. */
+  created: string
+  updated: string
+  tags: string[]
+  /** Resumen generado por IA (opcional: la app funciona sin IA). */
+  summary?: string
+  /** Ids de las notas enlazadas con [[...]]. */
+  links: string[]
+  /** Markdown completo, sin el frontmatter. */
+  content: string
+}
+
+export type GraphNode = { id: string; title: string; group: string; size: number }
+export type GraphLink = { source: string; target: string }
+export type GraphGroup = { name: string; count: number; color: string }
+
+export type GraphData = {
+  nodes: GraphNode[]
+  links: GraphLink[]
+  groups: GraphGroup[]
+}

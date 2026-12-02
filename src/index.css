@@ -54,3 +54,24 @@
     @apply outline-2 outline-offset-2 outline-nebula-400;
   }
 }
+
+/* Fondo de estrellas barato (solo CSS) para las vistas sin galaxia 3D. */
+@utility starfield {
+  background-color: var(--color-space-950);
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 78% 32%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1.5px 1.5px at 42% 72%, rgb(201 178 255 / 0.7), transparent),
+    radial-gradient(1px 1px at 88% 84%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 24% 88%, rgb(94 224 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 62% 12%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(ellipse 60% 45% at 50% 50%, rgb(109 69 230 / 0.16), transparent 70%);
+  background-size:
+    320px 320px,
+    280px 280px,
+    360px 360px,
+    300px 300px,
+    340px 340px,
+    260px 260px,
+    100% 100%;
+}
