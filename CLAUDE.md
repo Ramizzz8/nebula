@@ -24,7 +24,9 @@ Plan completo: `docs/PLAN-nebula-mvp.md` (copia del plan original). Este fichero
 
 ## Stack
 
-React + Vite + TypeScript · Zustand · Dexie (IndexedDB) · File System Access API (con fallback ZIP) · JSZip · gray-matter · react-markdown (saneado) · MiniSearch · react-force-graph-3d / Three.js · Tailwind (tema oscuro espacial) · Vitest + Playwright · ESLint + Prettier.
+React 19 + Vite 8 + TypeScript 7 · Zustand · Dexie (IndexedDB) · File System Access API (con fallback ZIP) · JSZip · gray-matter · react-markdown (saneado) · MiniSearch · react-force-graph-3d / Three.js · Tailwind v4 (tema oscuro espacial) · Vitest + Testing Library (+ Playwright desde la Fase 1) · oxlint + Prettier.
+
+Instalado hasta ahora (Fase 0): React, Vite, TypeScript, Tailwind v4 (`@tailwindcss/vite`), Zustand, Vitest + jsdom + Testing Library, oxlint y Prettier (con el plugin de Tailwind). El resto se instala en su fase.
 
 ## Seguridad y privacidad (revisar en cada fase)
 
@@ -37,16 +39,23 @@ React + Vite + TypeScript · Zustand · Dexie (IndexedDB) · File System Access 
 
 - Código y nombres en inglés; UI, commits, README y comentarios explicativos en español.
 - Commits: `tipo: descripción` en español (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
-- Antes de cada commit: `npm run lint`, `npm test` y `npm run build` sin errores.
+- Antes de cada commit: `npm run lint`, `npm test`, `npm run build` y `npm run format:check` sin errores.
+- Estructura: `src/features/<funcionalidad>/` (ver `src/features/README.md`), `src/components/` (UI genérica: `layout/`, `icons/`), `src/stores/` (Zustand), `src/types/` (modelo `Note`/`GraphData`), `src/lib/` (utilidades puras) y `src/test/setup.ts`.
+- Tema: tokens en `@theme` de `src/index.css` (`space-*` fondos, `star-*` texto, `nebula-*` acento, `cyan-glow`). Sin fuentes ni recursos externos.
+- Iconos SVG propios en `src/components/icons` (sin librería).
+- Tests junto al código (`*.test.ts(x)`); el estado de Zustand se resetea en `beforeEach`.
+- Previsualización desde la sesión de Claude: servidor `nebula` (puerto 5180) en el `.claude/launch.json` de la carpeta Github.
 
 ## Estado
 
-- **Fase actual: 0 (Preparación) — en curso.**
+- **Fase 0 (Preparación): terminada el 2026-12-02, pendiente del OK del usuario.** Layout base (barra superior con buscador desactivado, vista principal con estado vacío, panel lateral con Zustand y cierre con Escape), 3 tests; lint, test y build sin errores.
+- **Siguiente: Fase 1 (Importador).** Bloqueada hasta tener las exportaciones reales de Claude y ChatGPT del usuario (guardadas fuera del repo, p. ej. en `C:\Users\Asus\dev\nebula-datos\`).
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica: no es proyecto de curso.)
 
 ## Decisiones tomadas
 
 - 2026-12-02 · **Proyecto personal, no el Proyecto Intermodular** (ese es GEOFORA). Sin documentación de curso ni backend obligatorio.
+- 2026-12-02 · **oxlint en vez de ESLint** (elegido por el usuario): la plantilla oficial de Vite trae TypeScript 7 y oxlint, y `typescript-eslint` 8.74 solo admite TypeScript < 6.1.
 - 2026-12-02 · Código en `C:\Users\Asus\dev\nebula`, **fuera de OneDrive** (OneDrive corrompía `node_modules` en otros proyectos). Repo público `Ramizzz8/nebula`.
 - Pendientes de decidir más adelante (avisado al usuario):
   - CSP estricta vs. preset "Personalizado" (URL arbitraria) → Fase 9.

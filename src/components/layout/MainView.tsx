@@ -15,7 +15,7 @@ export function MainView() {
         <button
           type="button"
           disabled
-          title="Llega en la Fase 1"
+          title="Próximamente"
           className="mt-8 rounded-lg bg-nebula-500 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-4px_var(--color-nebula-500)] transition-colors hover:bg-nebula-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Importar conversaciones
