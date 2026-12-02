@@ -1,8 +1,11 @@
 import { MainView } from './components/layout/MainView'
 import { SidePanel } from './components/layout/SidePanel'
 import { TopBar } from './components/layout/TopBar'
+import { ImportDialog } from './features/import/ImportDialog'
+import { useUiStore } from './stores/uiStore'
 
 function App() {
+  const importOpen = useUiStore((s) => s.importOpen)
   return (
     <div className="flex h-full flex-col">
       <TopBar />
@@ -10,6 +13,7 @@ function App() {
         <MainView />
         <SidePanel />
       </div>
+      {importOpen && <ImportDialog />}
     </div>
   )
 }

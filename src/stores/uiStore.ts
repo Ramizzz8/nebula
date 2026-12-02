@@ -10,6 +10,9 @@ type UiState = {
   openSidePanel: () => void
   closeSidePanel: () => void
   toggleSidePanel: () => void
+  importOpen: boolean
+  openImport: () => void
+  closeImport: () => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -17,4 +20,7 @@ export const useUiStore = create<UiState>()((set) => ({
   openSidePanel: () => set({ sidePanelOpen: true }),
   closeSidePanel: () => set({ sidePanelOpen: false }),
   toggleSidePanel: () => set((state) => ({ sidePanelOpen: !state.sidePanelOpen })),
+  importOpen: false,
+  openImport: () => set({ importOpen: true }),
+  closeImport: () => set({ importOpen: false }),
 }))

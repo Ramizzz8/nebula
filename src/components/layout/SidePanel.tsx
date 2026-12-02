@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { NoteReader } from '../../features/notes/NoteReader'
+import { useNotesStore } from '../../stores/notesStore'
 import { useUiStore } from '../../stores/uiStore'
 import { CloseIcon } from '../icons'
 import { SIDE_PANEL_ID } from './TopBar'
@@ -11,6 +13,7 @@ import { SIDE_PANEL_ID } from './TopBar'
 export function SidePanel() {
   const open = useUiStore((s) => s.sidePanelOpen)
   const close = useUiStore((s) => s.closeSidePanel)
+  const note = useNotesStore((s) => (s.selectedId ? s.notes[s.selectedId] : undefined))
 
   useEffect(() => {
     if (!open) return
@@ -27,7 +30,7 @@ export function SidePanel() {
     <aside
       id={SIDE_PANEL_ID}
       aria-label="Panel lateral"
-      className="absolute inset-0 z-10 flex flex-col border-l border-space-700/70 bg-space-900/95 backdrop-blur-md md:static md:w-[26rem] md:shrink-0"
+      className="absolute inset-0 z-10 flex flex-col border-l border-space-700/70 bg-space-900/95 backdrop-blur-md md:static md:w-[32rem] md:shrink-0 lg:w-[38rem]"
     >
       <div className="flex h-12 items-center justify-between border-b border-space-700/70 px-4">
         <h2 className="text-sm font-medium text-star-300">Nota</h2>
@@ -40,9 +43,13 @@ export function SidePanel() {
           <CloseIcon />
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-star-500">
-        Selecciona una nota o una estrella para leerla aquí.
-      </div>
+      {note ? (
+        <NoteReader note={note} />
+      ) : (
+        <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-star-500">
+          Selecciona una nota o una estrella para leerla aquí.
+        </div>
+      )}
     </aside>
   )
 }
