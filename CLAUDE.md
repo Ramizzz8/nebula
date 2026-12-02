@@ -50,11 +50,8 @@ Instalado hasta ahora (Fase 0): React, Vite, TypeScript, Tailwind v4 (`@tailwind
 
 - **Fase 0 (Preparación): terminada y aprobada por el usuario el 2026-12-02.** Layout base (barra superior con buscador desactivado, vista principal con estado vacío, panel lateral con Zustand y cierre con Escape), 3 tests; lint, test y build sin errores.
 - **Siguiente: Fase 1 (Importador).** Bloqueada hasta tener las exportaciones reales de Claude y ChatGPT del usuario (guardadas fuera del repo, p. ej. en `C:\Users\Asus\dev\nebula-datos\`).
-- Lo que se sabe del formato de **exportación de Claude** (manifiesto real del 2026-12-02; el contenido de los ZIP aún no se ha visto):
-  - No llega un único ZIP: llega un **manifiesto JSON** (`manifest-<uuid>-...json`, versión `"1.0"`) con `data_files[]`, cada uno con `export_url`, `category`, `part` y `filename`.
-  - Categorías vistas: `conversations`, `projects`, `memories`, `light_metadata`, `frames`, `claude_code_cloud`. Ficheros `<categoria>-000.zip`; el campo `part` indica que una categoría grande puede venir en **varios ZIP** (`-001`, `-002`…).
-  - Los enlaces caducan a las 24 h, pueden dejar de funcionar tras usarse y requieren la sesión de claude.ai: la app **no puede descargarlos** (ni debe: sería pasar por la cuenta del usuario). El usuario los descarga y la app acepta **varios ZIP a la vez**.
-  - El manifiesto contiene URLs de descarga personales: nunca al repo ni a las fixtures.
+- **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md). ChatGPT: pendiente de recibir la exportación.
+  - Claves de Claude: llega un manifiesto + varios ZIP por categoría (la app acepta varios a la vez y detecta por rutas internas); el Markdown se genera desde `content[]`, nunca desde `text`; los mensajes forman un árbol con ramas y sin rama activa marcada; `light_metadata` nunca se lee.
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
 
 ## Decisiones tomadas
