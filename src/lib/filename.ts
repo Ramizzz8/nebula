@@ -3,6 +3,7 @@
  * Obsidian además no admite en enlaces los caracteres # ^ [ ] |, así que se
  * quitan también: un nombre que no se puede enlazar con [[...]] no nos sirve.
  */
+// oxlint-disable-next-line no-control-regex -- los caracteres de control están prohibidos en nombres de fichero
 const FORBIDDEN = /[\\/:*?"<>|#^[\]\u0000-\u001f]/g
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 const MAX_LENGTH = 80
