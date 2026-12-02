@@ -1,0 +1,27 @@
+# Dependencias y builds
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Exportaciones reales del usuario (nunca al repo)
+fixtures-privadas/
+*.zip
+
+# Playwright
+test-results/
+playwright-report/
+
+# Editor y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
