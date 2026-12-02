@@ -11,7 +11,7 @@ Plan completo: `docs/PLAN-nebula-mvp.md` (copia del plan original). Este fichero
 - Si una decisión del plan parece mala o mejorable, **decirlo antes** de implementarla.
 - **No inventar formatos** de APIs ni exportaciones: documentación oficial actual o ficheros reales del usuario.
 - **Commits pequeños** y descriptivos al acabar cada paso que funcione.
-- Explicar brevemente las decisiones técnicas importantes (puede presentarse como proyecto de DAW y tiene que poder defenderlo).
+- Explicar brevemente las decisiones técnicas importantes, en términos de producto e ingeniería. Es un **proyecto personal**: nada de enfoque escolar (ni "defenderlo", ni memorias, ni requisitos de curso).
 - Actualizar la sección "Estado" de este fichero al acabar cada fase.
 
 ## Principios (no negociables)
@@ -50,11 +50,16 @@ Instalado hasta ahora (Fase 0): React, Vite, TypeScript, Tailwind v4 (`@tailwind
 
 - **Fase 0 (Preparación): terminada y aprobada por el usuario el 2026-12-02.** Layout base (barra superior con buscador desactivado, vista principal con estado vacío, panel lateral con Zustand y cierre con Escape), 3 tests; lint, test y build sin errores.
 - **Siguiente: Fase 1 (Importador).** Bloqueada hasta tener las exportaciones reales de Claude y ChatGPT del usuario (guardadas fuera del repo, p. ej. en `C:\Users\Asus\dev\nebula-datos\`).
-- Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica: no es proyecto de curso.)
+- Lo que se sabe del formato de **exportación de Claude** (manifiesto real del 2026-12-02; el contenido de los ZIP aún no se ha visto):
+  - No llega un único ZIP: llega un **manifiesto JSON** (`manifest-<uuid>-...json`, versión `"1.0"`) con `data_files[]`, cada uno con `export_url`, `category`, `part` y `filename`.
+  - Categorías vistas: `conversations`, `projects`, `memories`, `light_metadata`, `frames`, `claude_code_cloud`. Ficheros `<categoria>-000.zip`; el campo `part` indica que una categoría grande puede venir en **varios ZIP** (`-001`, `-002`…).
+  - Los enlaces caducan a las 24 h, pueden dejar de funcionar tras usarse y requieren la sesión de claude.ai: la app **no puede descargarlos** (ni debe: sería pasar por la cuenta del usuario). El usuario los descarga y la app acepta **varios ZIP a la vez**.
+  - El manifiesto contiene URLs de descarga personales: nunca al repo ni a las fixtures.
+- Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
 
 ## Decisiones tomadas
 
-- 2026-12-02 · **Proyecto personal, no el Proyecto Intermodular** (ese es GEOFORA). Sin documentación de curso ni backend obligatorio.
+- 2026-12-02 · **Proyecto personal** (no de clase). Sin documentación académica ni backend obligatorio.
 - 2026-12-02 · **oxlint en vez de ESLint** (elegido por el usuario): la plantilla oficial de Vite trae TypeScript 7 y oxlint, y `typescript-eslint` 8.74 solo admite TypeScript < 6.1.
 - 2026-12-02 · Código en `C:\Users\Asus\dev\nebula`, **fuera de OneDrive** (OneDrive corrompía `node_modules` en otros proyectos). Repo público `Ramizzz8/nebula`.
 - Pendientes de decidir más adelante (avisado al usuario):
