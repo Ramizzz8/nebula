@@ -3,6 +3,7 @@ import { plural } from '../../lib/plural'
 import type { Note } from '../../types/note'
 import { parseClaudeConversations } from './claude/conversations'
 import { parseClaudeProjectsAndMemories } from './claude/memoriesProjects'
+import { isChatGptConversation, parseChatGptConversations } from './chatgpt/conversations'
 
 /** Lo que se ha reconocido en un fichero subido, para enseñárselo al usuario. */
 export type DetectedFile = {
@@ -23,11 +24,12 @@ type Collected = {
   claudeConversations: unknown[]
   claudeProjects: unknown[]
   claudeMemories: unknown[]
+  chatgptConversations: unknown[]
 }
 
 // Se reconoce por las rutas internas, no por el nombre del ZIP (el usuario puede renombrarlo).
 // Se admite una carpeta contenedora por si el ZIP se ha vuelto a comprimir.
-const CONVERSATIONS = /(^|\/)conversations\.json$/i
+const CONVERSATIONS = /(^|\/)conversations(-\d+)?\.json$/i
 const PROJECT = /(^|\/)projects\/[^/]+\.json$/i
 const MEMORY = /(^|\/)memories\/[^/]+\.json$/i
 // Partes de la exportación de Claude que no usamos. light_metadata (datos de
@@ -39,12 +41,33 @@ const IGNORED_CLAUDE = [
     label: 'Artefactos de Claude (aún no se importan)',
   },
   { re: /(^|\/)claude_code_cloud\//i, label: 'Rutinas de Claude Code (no se importan)' },
+  // ChatGPT: user.json y user_settings.json son datos de cuenta y no se leen.
+  { re: /(^|\/)user(_settings)?\.json$/i, label: 'Datos de cuenta de ChatGPT (no se leen)' },
 ]
 
 const isClaudeConversationList = (v: unknown) =>
   Array.isArray(v) &&
   v.length > 0 &&
   v.every((c) => typeof c === 'object' && c !== null && 'chat_messages' in c)
+
+const isChatGptConversationList = (v: unknown) =>
+  Array.isArray(v) && v.length > 0 && v.every(isChatGptConversation)
+
+/** Clasifica una lista de conversaciones y la guarda; devuelve el proveedor o null. */
+function collectConversations(json: unknown, out: Collected): 'claude' | 'chatgpt' | null {
+  if (isClaudeConversationList(json)) {
+    out.claudeConversations.push(...(json as unknown[]))
+    return 'claude'
+  }
+  if (isChatGptConversationList(json)) {
+    out.chatgptConversations.push(...(json as unknown[]))
+    return 'chatgpt'
+  }
+  return null
+}
+
+const conversationsLabel = (provider: 'claude' | 'chatgpt', n: number) =>
+  `Conversaciones de ${provider === 'claude' ? 'Claude' : 'ChatGPT'} (${plural(n, 'conversación', 'conversaciones')})`
 
 async function readJson(zip: JSZip, path: string): Promise<unknown> {
   const text = await zip.file(path)!.async('string')
@@ -61,17 +84,18 @@ async function collectFromZip(file: File, out: Collected): Promise<DetectedFile>
   const paths = Object.keys(zip.files).filter((p) => !zip.files[p].dir)
   const labels: string[] = []
 
+  // ChatGPT reparte las conversaciones en conversations-000.json, -001…: se suman.
+  const counts = { claude: 0, chatgpt: 0 }
+  let unsupported = false
   for (const path of paths.filter((p) => CONVERSATIONS.test(p))) {
     const json = await readJson(zip, path).catch(() => undefined)
-    if (Array.isArray(json) && (json.length === 0 || isClaudeConversationList(json))) {
-      out.claudeConversations.push(...json)
-      labels.push(
-        `Conversaciones de Claude (${plural(json.length, 'conversación', 'conversaciones')})`,
-      )
-    } else {
-      labels.push('conversations.json de un formato aún no soportado')
-    }
+    const provider = collectConversations(json, out)
+    if (provider) counts[provider] += (json as unknown[]).length
+    else if (!(Array.isArray(json) && json.length === 0)) unsupported = true
   }
+  if (counts.claude) labels.push(conversationsLabel('claude', counts.claude))
+  if (counts.chatgpt) labels.push(conversationsLabel('chatgpt', counts.chatgpt))
+  if (unsupported) labels.push('conversaciones en un formato aún no soportado')
   const projects = paths.filter((p) => PROJECT.test(p))
   for (const path of projects) {
     const json = await readJson(zip, path).catch(() => undefined)
@@ -99,11 +123,11 @@ async function collectFromZip(file: File, out: Collected): Promise<DetectedFile>
 async function collectFromJson(file: File, out: Collected): Promise<DetectedFile> {
   try {
     const json: unknown = JSON.parse(await file.text())
-    if (isClaudeConversationList(json)) {
-      out.claudeConversations.push(...(json as unknown[]))
+    const provider = collectConversations(json, out)
+    if (provider) {
       return {
         fileName: file.name,
-        label: `Conversaciones de Claude (${plural((json as unknown[]).length, 'conversación', 'conversaciones')})`,
+        label: conversationsLabel(provider, (json as unknown[]).length),
         recognized: true,
       }
     }
@@ -119,7 +143,12 @@ async function collectFromJson(file: File, out: Collected): Promise<DetectedFile
  * no salen del ordenador.
  */
 export async function readExportFiles(files: File[]): Promise<ReadExportResult> {
-  const collected: Collected = { claudeConversations: [], claudeProjects: [], claudeMemories: [] }
+  const collected: Collected = {
+    claudeConversations: [],
+    claudeProjects: [],
+    claudeMemories: [],
+    chatgptConversations: [],
+  }
   const detected: DetectedFile[] = []
   for (const file of files) {
     detected.push(
@@ -131,11 +160,14 @@ export async function readExportFiles(files: File[]): Promise<ReadExportResult> 
 
   const conv = parseClaudeConversations(collected.claudeConversations)
   const extra = parseClaudeProjectsAndMemories(collected.claudeProjects, collected.claudeMemories)
+  const gpt = parseChatGptConversations(collected.chatgptConversations)
   return {
-    notes: dedupeById([...conv.notes, ...extra.notes]),
-    warnings: collected.claudeConversations.length
-      ? [...conv.warnings, ...extra.warnings]
-      : extra.warnings,
+    notes: dedupeById([...conv.notes, ...extra.notes, ...gpt.notes]),
+    warnings: [
+      ...(collected.claudeConversations.length ? conv.warnings : []),
+      ...extra.warnings,
+      ...gpt.warnings,
+    ],
     files: detected,
   }
 }

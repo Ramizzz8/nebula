@@ -106,7 +106,9 @@ function PickFiles({ onFiles, error }: { onFiles: (files: File[]) => void; error
             importan. Los demás se pueden soltar igualmente: se ignoran.
           </p>
           <p>
-            <strong className="text-star-100">ChatGPT:</strong> próximamente.
+            <strong className="text-star-100">ChatGPT:</strong> Ajustes → Controles de datos →
+            Exportar datos. Te llega un correo con un enlace a un único ZIP: súbelo tal cual (las
+            imágenes y audios que trae no se importan).
           </p>
         </div>
       </details>

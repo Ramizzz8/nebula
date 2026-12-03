@@ -55,7 +55,7 @@ describe('readExportFiles', () => {
     ])
     expect(result.files.map((f) => f.label)).toEqual([
       'No es un ZIP válido',
-      'conversations.json de un formato aún no soportado',
+      'conversaciones en un formato aún no soportado',
     ])
     expect(result.notes).toEqual([])
   })

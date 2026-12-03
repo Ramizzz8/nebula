@@ -2,6 +2,7 @@ import { isoDate, sanitizeFileName } from '../../../lib/filename'
 import { stableHash } from '../../../lib/hash'
 import { plural } from '../../../lib/plural'
 import type { Note } from '../../../types/note'
+import { firstLine, isObject, quote, sourcesBlock, str } from '../text'
 import type { ParseResult } from '../types'
 import {
   ROOT_MESSAGE_UUID,
@@ -11,9 +12,6 @@ import {
 } from './types'
 
 export const CLAUDE_CHATS_FOLDER = 'AI Chats/Claude'
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
-const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 /** Comprueba la forma mínima que necesitamos; lo demás se lee con cuidado. */
 function isConversation(v: unknown): v is ClaudeConversation {
@@ -65,14 +63,6 @@ function summarizeTools(names: string[]): string {
   const counts = new Map<string, number>()
   for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1)
   return [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(', ')
-}
-
-/** Convierte texto a una cita/callout de Obsidian (cada línea con "> "). */
-function quote(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .map((line) => (line ? `> ${line}` : '>'))
-    .join('\n')
 }
 
 /**
@@ -136,16 +126,8 @@ export function messageToMarkdown(message: ClaudeMessage): string {
     .filter(Boolean)
   if (files.length) parts.push(files.map((f) => `📎 ${f}`).join('\n'))
 
-  if (sources.size) {
-    parts.push(['**Fuentes:**', ...[...sources].map((u) => `- <${u}>`)].join('\n'))
-  }
+  if (sources.size) parts.push(sourcesBlock(sources))
   return parts.join('\n\n')
-}
-
-function firstLine(text: string, max = 60): string {
-  const line = text.split(/\r?\n/).find((l) => l.trim()) ?? ''
-  const clean = line.replace(/[#*_`>]/g, '').trim()
-  return clean.length > max ? `${clean.slice(0, max).replace(/\s+\S*$/, '')}…` : clean
 }
 
 export function claudeConversationId(uuid: string): string {

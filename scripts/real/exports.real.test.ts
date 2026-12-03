@@ -29,8 +29,8 @@ function filesIn(dir: string): File[] {
   }
 }
 
-describe('exportación real de Claude', () => {
-  const files = filesIn(join(DATA, 'claude'))
+describe('exportaciones reales (Claude y ChatGPT)', () => {
+  const files = [...filesIn(join(DATA, 'claude')), ...filesIn(join(DATA, 'chatgpt'))]
 
   it.skipIf(files.length === 0)(
     'se importa, se exporta como vault y se vuelve a leer igual',
@@ -42,7 +42,13 @@ describe('exportación real de Claude', () => {
       const list = Object.values(resolveAllLinks(notes))
 
       const byKind: Record<string, number> = {}
-      for (const n of list) byKind[n.kind] = (byKind[n.kind] ?? 0) + 1
+      const bySource: Record<string, number> = {}
+      for (const n of list) {
+        byKind[n.kind] = (byKind[n.kind] ?? 0) + 1
+        bySource[n.source] = (bySource[n.source] ?? 0) + 1
+      }
+      // Marcadores internos de ChatGPT (uso privado U+E200–U+E206) que se hayan colado.
+      const leftovers = list.filter((n) => /[-]/.test(n.content)).length
       const paths = list.map((n) => n.path.toLowerCase())
 
       // Vault: todos los YAML se leen y todos los [[enlaces]] que genera Nebula resuelven.
@@ -69,6 +75,8 @@ describe('exportación real de Claude', () => {
         avisos: result.warnings,
         notas: added,
         porTipo: byKind,
+        porFuente: bySource,
+        conMarcadoresSinLimpiar: leftovers,
         enlaces: list.reduce((s, n) => s + n.links.length, 0),
         tiempoMs: ms,
         ficherosVault: vault.length,
@@ -87,6 +95,7 @@ describe('exportación real de Claude', () => {
       expect(list.every((n) => n.title && n.content.trim())).toBe(true)
       expect(list.every((n) => !/[\\:*?"<>|#^[\]]/.test(n.path.split('/').at(-1)!))).toBe(true)
       expect(yamlOk).toBe(vault.length)
+      expect(leftovers).toBe(0)
       expect(roundTrip).toMatchObject({ added: 0, updated: 0 })
 
       rmSync(VAULT, { recursive: true, force: true })

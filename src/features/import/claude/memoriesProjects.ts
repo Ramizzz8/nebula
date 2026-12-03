@@ -2,15 +2,13 @@ import { basenameWithoutExt, sanitizeFileName } from '../../../lib/filename'
 import { splitFrontmatter } from '../../../lib/frontmatter'
 import { stableHash } from '../../../lib/hash'
 import type { Note } from '../../../types/note'
+import { isObject, str } from '../text'
 import type { ParseResult } from '../types'
 import { CLAUDE_CHATS_FOLDER } from './conversations'
 import type { ClaudeMemories, ClaudeProject } from './types'
 
 export const CLAUDE_MEMORY_FOLDER = `${CLAUDE_CHATS_FOLDER}/Memoria`
 export const CLAUDE_PROJECTS_FOLDER = `${CLAUDE_CHATS_FOLDER}/Proyectos`
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
-const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 function baseNote(
   fields: Pick<Note, 'id' | 'title' | 'path' | 'kind' | 'created' | 'updated' | 'content'> &
