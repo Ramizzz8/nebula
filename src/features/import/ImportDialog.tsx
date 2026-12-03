@@ -219,9 +219,9 @@ function Preview({
       return next
     })
 
-  const doImport = () => {
+  const doImport = async () => {
     const chosen: Note[] = items.filter((i) => selected.has(i.note.id)).map((i) => i.note)
-    importNotes(chosen)
+    await importNotes(chosen)
     onDone()
   }
 

@@ -17,7 +17,10 @@ describe('proyectos y memorias de Claude', () => {
     expect(index.content).toContain(
       '## Memoria del proyecto\n\nEn este proyecto se usa TypeScript.',
     )
-    expect(index.content).toContain('- [[esquema.sql]]\n- [[Notas de diseño]]')
+    expect(index.content).toContain(
+      '- [[AI Chats/Claude/Proyectos/Tienda online/esquema.sql|esquema.sql]]\n' +
+        '- [[AI Chats/Claude/Proyectos/Tienda online/Notas de diseño|Notas de diseño]]',
+    )
     expect(index.links).toHaveLength(2)
   })
 

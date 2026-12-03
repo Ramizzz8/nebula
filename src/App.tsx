@@ -2,10 +2,19 @@ import { MainView } from './components/layout/MainView'
 import { SidePanel } from './components/layout/SidePanel'
 import { TopBar } from './components/layout/TopBar'
 import { ImportDialog } from './features/import/ImportDialog'
+import { useEffect } from 'react'
+import { useNotesStore } from './stores/notesStore'
 import { useUiStore } from './stores/uiStore'
 
 function App() {
   const importOpen = useUiStore((s) => s.importOpen)
+  const load = useNotesStore((s) => s.load)
+
+  // Al arrancar, recupera las notas guardadas en el navegador.
+  useEffect(() => {
+    void load()
+  }, [load])
+
   return (
     <div className="flex h-full flex-col">
       <TopBar />

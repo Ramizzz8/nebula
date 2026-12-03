@@ -15,9 +15,10 @@ export function importStatus(incoming: Note, existing: Note | undefined): Import
  * Fusiona las notas elegidas con las existentes (deduplicación por id):
  * - nueva: se le asigna una ruta libre;
  * - actualizada: se reemplaza el contenido pero se conserva la ruta (para no
- *   romper enlaces aunque cambie el título) y lo añadido después (etiquetas,
- *   resumen y enlaces de la IA o del usuario);
+ *   romper enlaces aunque cambie el título) y lo añadido después (etiquetas y
+ *   resumen de la IA o del usuario);
  * - sin cambios: no se toca.
+ * Los `links` no se fusionan: se recalculan del contenido (resolveAllLinks).
  */
 export function mergeNotes(
   existing: Readonly<Record<string, Note>>,
@@ -40,7 +41,6 @@ export function mergeNotes(
         path: prev.path,
         tags: [...new Set([...prev.tags, ...note.tags])],
         summary: prev.summary ?? note.summary,
-        links: [...new Set([...prev.links, ...note.links])],
       }
       updated++
     } else {

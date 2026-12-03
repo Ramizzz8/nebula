@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import JSZip from 'jszip'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -42,7 +42,7 @@ describe('flujo de importación', () => {
     await user.click(within(list).getByRole('checkbox', { name: /Conversación antigua/ }))
     await user.click(within(dialog).getByRole('button', { name: 'Importar 2 notas' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('status')).toHaveTextContent(
       'Importación hecha: 2 nuevas, 0 actualizadas.',
     )
@@ -66,6 +66,7 @@ describe('flujo de importación', () => {
     }
     let dialog = await importOnce()
     await user.click(within(dialog).getByRole('button', { name: 'Importar 3 notas' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     dialog = await importOnce()
     expect(within(dialog).getAllByText('Sin cambios')).toHaveLength(3)

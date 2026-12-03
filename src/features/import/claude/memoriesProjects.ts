@@ -79,7 +79,8 @@ export function projectToNotes(project: ClaudeProject, projectMemory?: string): 
   if (projectMemory?.trim()) sections.push(`## Memoria del proyecto\n\n${projectMemory.trim()}`)
   if (docs.length) {
     sections.push(
-      `## Documentos\n\n${docs.map((d) => `- [[${basenameWithoutExt(d.path)}]]`).join('\n')}`,
+      // Ruta completa + alias: dos proyectos pueden tener documentos con el mismo nombre.
+      `## Documentos\n\n${docs.map((d) => `- [[${d.path.replace(/\.md$/, '')}|${basenameWithoutExt(d.path)}]]`).join('\n')}`,
     )
   }
 
