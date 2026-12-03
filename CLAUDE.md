@@ -26,9 +26,9 @@ Plan completo: `docs/PLAN-nebula-mvp.md` (copia del plan original). Este fichero
 
 React 19 + Vite 8 + TypeScript 7 · Zustand · Dexie (IndexedDB) · File System Access API (con fallback ZIP) · JSZip · yaml (frontmatter) · react-markdown (saneado) · MiniSearch · react-force-graph-3d / Three.js · Tailwind v4 (tema oscuro espacial) · Vitest + Testing Library + Playwright (Chrome del sistema) · oxlint + Prettier.
 
-Instalado hasta ahora: React, Vite, TypeScript, Tailwind v4 (`@tailwindcss/vite`), Zustand, JSZip, yaml, Vitest + jsdom + Testing Library, Playwright, oxlint y Prettier (con el plugin de Tailwind). El resto se instala en su fase.
+Instalado hasta ahora: React, Vite, TypeScript, Tailwind v4 (`@tailwindcss/vite`), Zustand, Dexie, JSZip, yaml, Vitest + jsdom + Testing Library + fake-indexeddb, Playwright, oxlint y Prettier (con el plugin de Tailwind). El resto se instala en su fase.
 
-Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (reutiliza el servidor de desarrollo del puerto 5180) · `npm run check:real` (pasa el importador por las exportaciones reales de `../nebula-datos`; solo imprime cifras y escribe las notas en `../nebula-datos/salida-check`, fuera del repo) · `npm run lint` · `npm run build`.
+Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio servidor en el puerto 5199) · `npm run check:real` (pasa importador y exportación por los datos reales de `../nebula-datos`; solo imprime cifras y escribe el vault en `../nebula-datos/vault-prueba`, fuera del repo) · `npm run lint` · `npm run build`.
 
 ## Seguridad y privacidad (revisar en cada fase)
 
@@ -46,14 +46,20 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (reutiliza el servid
 - Tema: tokens en `@theme` de `src/index.css` (`space-*` fondos, `star-*` texto, `nebula-*` acento, `cyan-glow`). Sin fuentes ni recursos externos.
 - Iconos SVG propios en `src/components/icons` (sin librería).
 - Tests junto al código (`*.test.ts(x)`); el estado de Zustand se resetea en `beforeEach`. Fixtures **sintéticas** en `src/test/fixtures/` (reproducen la estructura real, sin contenido real). E2E en `e2e/`. `tsconfig.tools.json` comprueba los tipos de e2e, scripts y configuraciones.
-- Previsualización desde la sesión de Claude: servidor `nebula` (puerto 5180) en el `.claude/launch.json` de la carpeta Github.
+- Previsualización desde la sesión de Claude: servidor `nebula` (puerto 5182) en el `.claude/launch.json` de la carpeta Github (el 5180 lo usan otros proyectos). El navegador integrado no tiene `showDirectoryPicker`: ahí solo se ven las opciones de ZIP.
 
 ## Estado
 
 - **Fase 0 (Preparación): terminada y aprobada por el usuario el 2026-12-02.** Layout base (barra superior con buscador desactivado, vista principal con estado vacío, panel lateral con Zustand y cierre con Escape), 3 tests; lint, test y build sin errores.
-- **Fase 1 (Importador): parte de Claude terminada el 2026-12-02, pendiente de la demo con el usuario. Falta ChatGPT** (esperando su exportación, que irá en `C:\Users\Asus\dev\nebula-datos\chatgpt\`).
-  - Hecho: lectura de varios ZIP (o `conversations.json` suelto) con detección por contenido; conversaciones, proyectos (nota índice + documentos) y memorias de Claude → `Note`; deduplicación (nueva / actualizada / sin cambios); diálogo con vista previa, filtro y casillas; lista y lector provisionales (Markdown como texto). 37 tests + 1 e2e. Con la exportación real: 125 notas (83 conversaciones, 27 memorias, 5 proyectos, 10 documentos) en ~0,3 s.
-  - Las notas **no se guardan** todavía: al recargar se pierden (IndexedDB es la Fase 2).
+- **Fase 1 (Importador): parte de Claude terminada el 2026-12-02; el usuario siguió a la Fase 2 sin objeciones. Falta ChatGPT** (esperando su exportación, que irá en `C:\Users\Asus\dev\nebula-datos\chatgpt\`). Al llegar: estudiar el formato real, documentarlo en `docs/formatos/chatgpt.md`, parser en `src/features/import/chatgpt/` y conectarlo en `readExport.ts` (hoy un `conversations.json` sin `chat_messages` sale como "formato aún no soportado").
+  - Hecho: lectura de varios ZIP (o `conversations.json` suelto) con detección por contenido; conversaciones, proyectos (nota índice + documentos) y memorias de Claude → `Note`; deduplicación; diálogo con vista previa, filtro y casillas; lista y lector provisionales (Markdown como texto).
+- **Fase 2 (Vault): terminada el 2026-12-03, pendiente del OK del usuario** (y de que confirme que `../nebula-datos/vault-prueba` se abre bien en Obsidian; Claude no lo ha abierto en Obsidian, solo lo ha validado por código).
+  - Persistencia en IndexedDB (Dexie): se guardan solo las notas que cambian, se cargan al arrancar, se pide almacenamiento persistente.
+  - Enlaces: `src/lib/wikilinks.ts` extrae `[[...]]` (ignora código) y resuelve como Obsidian; `links` se recalcula del contenido tras cada importación.
+  - Exportar: frontmatter + Home `Nebula/index.md`; ZIP o carpeta local (File System Access API) sin borrar nada ni pisar ficheros editados fuera (se listan como conflicto y se pueden sobrescribir a mano). La carpeta elegida se recuerda (handle en IndexedDB).
+  - Abrir vault: carpeta (File System Access o `webkitdirectory`) o ZIP; ignora `.obsidian`, carpetas con punto y no-Markdown; misma vista previa que importar (`ImportPreview`).
+  - "Borrar todos mis datos" con confirmación.
+  - Con datos reales: 122 notas → 123 ficheros (con la Home), YAML legible en todos, 0 enlaces sin resolver, ida y vuelta sin cambios. 56 tests + 2 e2e (Chrome real: recarga, descarga del ZIP, borrado).
 - **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md). ChatGPT: pendiente de recibir la exportación.
   - Claves de Claude: llega un manifiesto + varios ZIP por categoría (la app acepta varios a la vez y detecta por rutas internas); el Markdown se genera desde `content[]`, nunca desde `text`; los mensajes forman un árbol con ramas y sin rama activa marcada; `light_metadata` nunca se lee.
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
@@ -74,13 +80,21 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (reutiliza el servid
   - Rutas: `AI Chats/Claude/AAAA-MM-DD Título.md`, `AI Chats/Claude/Proyectos/<Proyecto>/…`, `AI Chats/Claude/Memoria/…` (sin la carpeta `memories/`; carpetas con uuid de proyecto → nombre del proyecto). Proyectos de ejemplo (`is_starter_project`) y ficheros de memoria con solo frontmatter → omitidos.
   - Ids: `stableHash('claude:conversation:<uuid>')` y equivalentes; reimportar da el mismo id.
   - Deduplicación: "sin cambios" si título y contenido son iguales; al actualizar se conserva la ruta (no se rompen enlaces si cambia el título) y se unen etiquetas, enlaces y resumen existentes. Las "sin cambios" salen desmarcadas en la vista previa.
+- 2026-12-03 · **Vault (Fase 2):**
+  - Frontmatter: `title, source, kind, created, updated` (solo fecha), `conversation_id` (conversaciones), `tags`, `summary` y `nebula_id`. `nebula_id` permite reabrir el vault sin duplicar. Notas sin `nebula_id` (vaults ajenos): id = hash de la ruta en minúsculas.
+  - `links` siempre se deriva del contenido (no se fusiona al reimportar). Los enlaces que genera Nebula usan el nombre si es único y la ruta + alias si no (`wikiLinkTo`); los de proyectos de Claude, siempre ruta + alias.
+  - Home `Nebula/index.md` con `nebula_generated: true`: se reescribe en cada guardado y no se importa al leer.
+  - Guardar en carpeta: nunca borra; si el fichero existe con otro contenido no lo pisa (conflicto) salvo confirmación; la Home siempre se reescribe. "Abrir carpeta" la pide en modo lectura/escritura y la recuerda como carpeta de guardado.
+  - Notas de vaults ajenos: `source: vault`, `kind: note`, `group` = carpeta de primer nivel (o "Vault" en la raíz), etiquetas del frontmatter (lista o texto). No se leen etiquetas `#` del texto ni adjuntos.
+  - Dexie: base `nebula`, tablas `notes (id, path, updated)` y `settings (key)`.
+  - Aviso de Vite: el bundle pasa de 500 kB. Se resolverá con carga diferida en la Fase 5 (Three.js pesa mucho más).
 - 2026-12-02 · Regla `jsx-a11y/prefer-tag-over-role` desactivada (obligaba a usar `<output>` para `role="status"`).
 - Pendientes de decidir más adelante (avisado al usuario):
   - CSP estricta vs. preset "Personalizado" (URL arbitraria) → Fase 9.
   - Despliegue recomendado en el VPS (`nebula.andresrami.com`, Caddy permite cabeceras CSP) en vez de GitHub Pages → Fase 9.
   - Acceso de una web pública a Ollama/LM Studio en localhost (CORS + Local Network Access de Chrome) → verificar en Fase 4.
   - Saneado: `react-markdown` sin `rehype-raw` + `rehype-sanitize` en lugar de DOMPurify → Fase 3.
-  - Al exportar, los `[[enlaces]]` se escriben por nombre de fichero (Obsidian resuelve así), con nombres únicos y estables → Fase 2. Ojo: los enlaces de la nota índice de un proyecto se escriben al importar; si `uniquePath` renombra un documento con " (2)", hay que regenerarlos desde `links` (ids) al exportar.
+  - Caso raro: si `uniquePath` renombra un documento de proyecto con " (2)" (choque de nombres), el enlace de su nota índice no resolvería. Si pasa, regenerar los enlaces de la nota índice desde las rutas finales.
   - `group` = carpeta de primer nivel (hoy todo es "AI Chats", una sola constelación). Revisar en la Fase 5 (agrupar por fuente, proyecto o etiquetas).
 
 ## Entorno
