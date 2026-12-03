@@ -8,11 +8,13 @@ import { useUiStore } from '../../stores/uiStore'
  */
 export function MainView() {
   const hasNotes = useNotesStore((s) => Object.keys(s.notes).length > 0)
+  const hydrated = useNotesStore((s) => s.hydrated)
   const openImport = useUiStore((s) => s.openImport)
+  const openVault = useUiStore((s) => s.openVault)
 
   return (
     <main className="relative flex min-w-0 flex-1 overflow-hidden starfield p-4 sm:p-6">
-      {hasNotes ? (
+      {!hydrated ? null : hasNotes ? (
         <NotesList />
       ) : (
         <div className="m-auto max-w-md text-center">
@@ -28,6 +30,13 @@ export function MainView() {
             className="mt-8 rounded-lg bg-nebula-500 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-4px_var(--color-nebula-500)] transition-colors hover:bg-nebula-400"
           >
             Importar conversaciones
+          </button>
+          <button
+            type="button"
+            onClick={openVault}
+            className="mt-3 block w-full text-sm text-star-300 hover:text-nebula-300"
+          >
+            o abrir un vault de Obsidian
           </button>
         </div>
       )}

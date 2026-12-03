@@ -9,11 +9,11 @@ describe('Layout base', () => {
     useUiStore.setState({ sidePanelOpen: false })
   })
 
-  it('muestra la barra superior, el buscador y la vista principal', () => {
+  it('muestra la barra superior, el buscador y la vista principal', async () => {
     render(<App />)
     expect(screen.getByRole('banner')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Buscar en tu memoria' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Nebula', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Nebula', level: 1 })).toBeInTheDocument()
   })
 
   it('abre y cierra el panel lateral con el botón de la barra', async () => {

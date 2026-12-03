@@ -13,6 +13,9 @@ type UiState = {
   importOpen: boolean
   openImport: () => void
   closeImport: () => void
+  vaultOpen: boolean
+  openVault: () => void
+  closeVault: () => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -23,4 +26,7 @@ export const useUiStore = create<UiState>()((set) => ({
   importOpen: false,
   openImport: () => set({ importOpen: true }),
   closeImport: () => set({ importOpen: false }),
+  vaultOpen: false,
+  openVault: () => set({ vaultOpen: true }),
+  closeVault: () => set({ vaultOpen: false }),
 }))

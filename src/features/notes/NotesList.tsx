@@ -14,6 +14,7 @@ export function NotesList() {
   const selectNote = useNotesStore((s) => s.selectNote)
   const lastImport = useNotesStore((s) => s.lastImport)
   const clearLastImport = useNotesStore((s) => s.clearLastImport)
+  const storageError = useNotesStore((s) => s.storageError)
   const openSidePanel = useUiStore((s) => s.openSidePanel)
   const [kind, setKind] = useState<NoteKind | 'all'>('all')
 
@@ -28,6 +29,11 @@ export function NotesList() {
 
   return (
     <section className="mx-auto flex h-full w-full max-w-3xl flex-col" aria-label="Notas">
+      {storageError && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-500/10 px-4 py-2 text-sm text-red-200">
+          {storageError}
+        </p>
+      )}
       {lastImport && (
         <div
           role="status"

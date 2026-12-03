@@ -7,6 +7,7 @@ export function TopBar() {
   const sidePanelOpen = useUiStore((s) => s.sidePanelOpen)
   const toggleSidePanel = useUiStore((s) => s.toggleSidePanel)
   const openImport = useUiStore((s) => s.openImport)
+  const openVault = useUiStore((s) => s.openVault)
 
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-space-700/70 bg-space-900/80 px-3 backdrop-blur-md sm:gap-4 sm:px-4">
@@ -37,6 +38,13 @@ export function TopBar() {
           className="mr-1 h-9 rounded-lg border border-space-600 px-3 text-sm text-star-100 transition-colors hover:border-nebula-500/60 hover:bg-space-700"
         >
           Importar
+        </button>
+        <button
+          type="button"
+          onClick={openVault}
+          className="mr-1 h-9 rounded-lg border border-space-600 px-3 text-sm text-star-100 transition-colors hover:border-nebula-500/60 hover:bg-space-700"
+        >
+          Vault
         </button>
         <button
           type="button"

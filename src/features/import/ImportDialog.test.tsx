@@ -23,7 +23,7 @@ describe('flujo de importación', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Importar conversaciones' }))
+    await user.click(await screen.findByRole('button', { name: 'Importar conversaciones' }))
     const dialog = screen.getByRole('dialog', { name: 'Importar conversaciones' })
     await user.upload(
       within(dialog).getByLabelText('Ficheros de exportación'),

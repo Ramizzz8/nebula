@@ -2,12 +2,14 @@ import { MainView } from './components/layout/MainView'
 import { SidePanel } from './components/layout/SidePanel'
 import { TopBar } from './components/layout/TopBar'
 import { ImportDialog } from './features/import/ImportDialog'
+import { VaultDialog } from './features/vault/VaultDialog'
 import { useEffect } from 'react'
 import { useNotesStore } from './stores/notesStore'
 import { useUiStore } from './stores/uiStore'
 
 function App() {
   const importOpen = useUiStore((s) => s.importOpen)
+  const vaultOpen = useUiStore((s) => s.vaultOpen)
   const load = useNotesStore((s) => s.load)
 
   // Al arrancar, recupera las notas guardadas en el navegador.
@@ -23,6 +25,7 @@ function App() {
         <SidePanel />
       </div>
       {importOpen && <ImportDialog />}
+      {vaultOpen && <VaultDialog />}
     </div>
   )
 }
