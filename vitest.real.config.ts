@@ -6,5 +6,7 @@ export default defineConfig({
     include: ['scripts/real/**/*.real.test.ts'],
     environment: 'node',
     testTimeout: 120_000,
+    // Mostrar el informe aunque el test pase.
+    silent: false,
   },
 })
