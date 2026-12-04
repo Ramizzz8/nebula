@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mergeNotes } from '../../src/features/import/merge'
 import { readExportFiles } from '../../src/features/import/readExport'
+import { SearchIndex } from '../../src/features/search/searchIndex'
 import { buildVaultFiles } from '../../src/features/vault/exportVault'
 import { fileToNote } from '../../src/features/vault/serialize'
 import { splitFrontmatter } from '../../src/lib/frontmatter'
@@ -69,6 +70,20 @@ describe('exportaciones reales (Claude y ChatGPT)', () => {
         vault.map((f) => fileToNote(f.path, f.text)).filter((n) => n !== null),
       )
 
+      // Búsqueda: tiempo de indexar y peor tiempo de consulta (consultas genéricas).
+      const t1 = performance.now()
+      const index = new SearchIndex()
+      index.sync(Object.fromEntries(list.map((n) => [n.id, n])))
+      const indexMs = Math.round(performance.now() - t1)
+      const queryMs = ['proyecto', 'react', 'como', 'error base datos', 'cancion', 'pyth'].map(
+        (q) => {
+          const t = performance.now()
+          index.search(q)
+          return Math.round((performance.now() - t) * 10) / 10
+        },
+      )
+      const contentMb = Math.round(list.reduce((s, n) => s + n.content.length, 0) / 1e5) / 10
+
       // oxlint-disable-next-line no-console -- informe local
       console.log({
         ficheros: result.files.map((f) => `${f.fileName}: ${f.label}`),
@@ -79,6 +94,7 @@ describe('exportaciones reales (Claude y ChatGPT)', () => {
         conMarcadoresSinLimpiar: leftovers,
         enlaces: list.reduce((s, n) => s + n.links.length, 0),
         tiempoMs: ms,
+        busqueda: { contenidoMB: contentMb, indexarMs: indexMs, consultasMs: queryMs },
         ficherosVault: vault.length,
         yamlLegible: yamlOk,
         enlacesSinResolver: unresolved.length,
@@ -96,6 +112,7 @@ describe('exportaciones reales (Claude y ChatGPT)', () => {
       expect(list.every((n) => !/[\\:*?"<>|#^[\]]/.test(n.path.split('/').at(-1)!))).toBe(true)
       expect(yamlOk).toBe(vault.length)
       expect(leftovers).toBe(0)
+      expect(Math.max(...queryMs)).toBeLessThan(100)
       expect(roundTrip).toMatchObject({ added: 0, updated: 0 })
 
       rmSync(VAULT, { recursive: true, force: true })

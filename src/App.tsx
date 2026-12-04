@@ -2,6 +2,7 @@ import { MainView } from './components/layout/MainView'
 import { SidePanel } from './components/layout/SidePanel'
 import { TopBar } from './components/layout/TopBar'
 import { ImportDialog } from './features/import/ImportDialog'
+import { useSearchIndexSync } from './features/search/useSearch'
 import { VaultDialog } from './features/vault/VaultDialog'
 import { useEffect } from 'react'
 import { useNotesStore } from './stores/notesStore'
@@ -16,6 +17,8 @@ function App() {
   useEffect(() => {
     void load()
   }, [load])
+  // El índice de búsqueda sigue a las notas.
+  useSearchIndexSync()
 
   return (
     <div className="flex h-full flex-col">

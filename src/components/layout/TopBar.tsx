@@ -1,5 +1,6 @@
 import { useUiStore } from '../../stores/uiStore'
-import { NebulaLogo, PanelRightIcon, SearchIcon, SettingsIcon } from '../icons'
+import { SearchBox } from '../../features/search/SearchBox'
+import { NebulaLogo, PanelRightIcon, SettingsIcon } from '../icons'
 
 export const SIDE_PANEL_ID = 'side-panel'
 
@@ -18,18 +19,7 @@ export function TopBar() {
         </span>
       </a>
 
-      {/* El buscador se conecta en la Fase 3 (MiniSearch). */}
-      <div className="relative mx-auto w-full max-w-xl">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-star-500" />
-        <input
-          type="search"
-          aria-label="Buscar en tu memoria"
-          placeholder="Buscar en tu memoria…"
-          disabled
-          title="Disponible cuando importes tus notas"
-          className="h-9 w-full rounded-lg border border-space-700 bg-space-800/80 pr-3 pl-10 text-sm text-star-100 placeholder:text-star-500 disabled:cursor-not-allowed disabled:opacity-60"
-        />
-      </div>
+      <SearchBox />
 
       <div className="flex items-center gap-1">
         <button

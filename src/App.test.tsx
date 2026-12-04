@@ -12,7 +12,7 @@ describe('Layout base', () => {
   it('muestra la barra superior, el buscador y la vista principal', async () => {
     render(<App />)
     expect(screen.getByRole('banner')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: 'Buscar en tu memoria' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Buscar en tu memoria' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Nebula', level: 1 })).toBeInTheDocument()
   })
 
