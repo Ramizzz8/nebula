@@ -64,11 +64,17 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
   - Lector: Markdown renderizado y saneado, `[[enlaces]]` navegables con "← Volver", enlaces rotos marcados, callouts plegables, etiquetas/resumen si existen y sección "Enlazada desde" (backlinks).
   - Búsqueda global (Ctrl+K o `/`): MiniSearch en título, etiquetas y contenido; resultados con título y fragmento resaltados; teclado completo.
   - Con datos reales (1104 notas, 7,1 MB de texto): consultas de 0,1 a 6 ms; indexar ~1,4 s, por trozos para no congelar la interfaz. 74 tests + 3 e2e.
-- **Diseño (galaxia y logo de partículas, adelanta parte de la Fase 5): terminado el 2026-12-04, pendiente del OK del usuario.**
+- **Diseño (galaxia y logo de partículas, adelanta parte de la Fase 5): terminado y aprobado el 2026-12-04.**
   - Bienvenida: el logo de Nebula se forma con ~22.000 partículas que llegan dispersas y se apartan del puntero (técnica tipo onestic.com, con nuestro logo).
   - Galaxia: cada constelación (Claude, ChatGPT, Proyectos, Memoria, carpetas de un vault) es un brazo espiral; lo reciente, cerca del núcleo; tamaño según enlaces. Hover con título, clic abre la nota y la cámara vuela a ella; la búsqueda también vuela; leyenda navegable con teclado.
   - Usabilidad: vista Galaxia/Lista recordada; sin WebGL, con pérdida de contexto o con render por software → lista; movimiento reducido respetado; aviso de ayuda descartable; leyenda plegable en móvil; etiquetas sin solaparse; tooltip que no se sale.
   - 79 tests + 4 e2e. 144 FPS con 1.100 notas a 1400×860 (Playwright, Chrome real).
+- **Fase 4 (IA y enriquecimiento): terminada el 2026-12-04, pendiente del OK del usuario.**
+  - Conexiones: 7 presets (OpenRouter, Ollama, LM Studio, Claude, OpenAI, Gemini, personalizado) con dos adaptadores; asistente con "Probar conexión", modelos de la lista del proveedor (con filtro y precios), modelo por tarea, varias conexiones, claves opcionalmente cifradas, "Borrar todas las claves". Detalle en [docs/proveedores-ia.md](docs/proveedores-ia.md).
+  - Enriquecimiento por lotes: resumen + etiquetas (reutiliza las existentes) y enlaces sugeridos; estimación de tokens/coste y confirmación; progreso, pausa/reanudar (sobrevive a recargar), reintentos con backoff y `Retry-After`. Sigue aunque se cierre el diálogo (progreso en la barra superior).
+  - Enlaces sugeridos: aceptar/rechazar de uno en uno o todos (en la nota o en el diálogo); al aceptar se escriben en la nota bajo "## Notas relacionadas".
+  - Probado de verdad con Ollama (`qwen2.5:3b-instruct`): 8 notas, todo en `localhost`, ninguna petición a internet. Un 3B resume bien pero etiqueta flojo y nunca sugiere enlaces (aunque la preselección local acierta): para enlaces en local, mejor ≥ 7B. OpenRouter/Claude sin probar con clave real (falta la del usuario).
+  - 113 tests + 5 e2e (el nuevo, con un proveedor simulado: clave mala, conectar, enriquecer, aceptar enlace, recargar).
 - **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md) y [docs/formatos/chatgpt.md](docs/formatos/chatgpt.md).
   - Claves de Claude: llega un manifiesto + varios ZIP por categoría (la app acepta varios a la vez y detecta por rutas internas); el Markdown se genera desde `content[]`, nunca desde `text`; los mensajes forman un árbol con ramas y sin rama activa marcada; `light_metadata` nunca se lee.
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
@@ -117,11 +123,21 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
   - La escena va en un chunk diferido (~950 kB); el principal sigue avisando de tamaño (769 kB) → revisar en la Fase 9.
   - Detección de render por software (SwiftShader/llvmpipe) y equipos modestos (táctil o ≤ 2 núcleos): menos partículas y lista por defecto.
   - `react/immutability` de oxlint desactivada solo en `GalaxyScene.tsx`: en R3F se mutan uniforms y objetos de Three en `useFrame` por diseño.
+- 2026-12-04 · **IA y enriquecimiento (Fase 4):**
+  - Adaptador compatible con OpenAI con `fetch` (sin SDK de OpenAI: es solo HTTP + SSE y sirve para 6 presets). Claude con el SDK oficial `@anthropic-ai/sdk` (`dangerouslyAllowBrowser`, `maxRetries: 0` porque reintenta Nebula), cargado bajo demanda (chunk aparte de ~410 kB).
+  - Conexiones en IndexedDB (`settings`: `ai:connections`, `ai:active`). Cifrado opcional: PBKDF2-SHA-256 600.000 iteraciones + AES-GCM; la clave descifrada solo vive en memoria.
+  - Enlaces sugeridos en dos pasos: preselección local con MiniSearch (BM25 sobre título, etiquetas y resumen; sin palabras de relleno de chat; candidatas ≥ 20 % de la mejor; máx. 12) y la IA elige entre ellas. Así nunca se manda el texto completo de otras notas.
+  - Salvaguardas para modelos pequeños: una etiqueta reutilizada solo se acepta si aparece en la nota (copiaban la lista entera) y un enlace solo si las notas comparten etiqueta.
+  - Enlaces aceptados → bloque `## Notas relacionadas` al final del contenido (Obsidian los ve como enlaces normales). Al reimportar se conserva y no cuenta como cambio. Rechazados → `rejectedLinks`, no se vuelven a proponer.
+  - Nuevos campos de `Note`: `enrichment` (modelo, fecha, hash del contenido, `linksAt`), `suggestedLinks`, `rejectedLinks`. Si el contenido cambia (hash distinto), la nota vuelve a quedar pendiente.
+  - Concurrencia: 3 en la nube, 1 en local; ante un 429 baja a 1. Errores de clave/saldo/modelo paran el lote; respuestas ilegibles cuentan como fallidas y siguen.
+  - Estimación: ~3,5 caracteres/token; precio solo con OpenRouter (Claude, OpenAI y Gemini no publican precios por API: se muestran solo tokens). Aviso de que los modelos que razonan gastan más.
 - 2026-12-02 · Regla `jsx-a11y/prefer-tag-over-role` desactivada (obligaba a usar `<output>` para `role="status"`).
 - Pendientes de decidir más adelante (avisado al usuario):
   - CSP estricta vs. preset "Personalizado" (URL arbitraria) → Fase 9.
   - Despliegue recomendado en el VPS (`nebula.andresrami.com`, Caddy permite cabeceras CSP) en vez de GitHub Pages → Fase 9.
-  - Acceso de una web pública a Ollama/LM Studio en localhost (CORS + Local Network Access de Chrome) → verificar en Fase 4.
+  - Acceso de una web pública a Ollama/LM Studio en localhost (CORS + Local Network Access de Chrome): en local (localhost) funciona; con dominio público → verificar en Fase 9.
+  - OpenAI y Gemini desde el navegador (CORS) sin comprobar con clave real.
   - Caso raro: si `uniquePath` renombra un documento de proyecto con " (2)" (choque de nombres), el enlace de su nota índice no resolvería. Si pasa, regenerar los enlaces de la nota índice desde las rutas finales.
 
 ## Entorno
