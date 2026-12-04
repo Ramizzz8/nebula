@@ -130,6 +130,10 @@ export function highlight(text: string, terms: string[]): Segment[] {
 export function snippet(content: string, terms: string[], size = 180): string {
   const plain = content
     .replace(/^---\n[\s\S]*?\n---\n/, '')
+    // Fuera listas de fuentes y URLs: no ayudan a reconocer la nota.
+    .replace(/\*\*Fuentes:\*\*(\n- <[^>\n]+>)+/g, '')
+    .replace(/<https?:[^>\s]+>|https?:\/\/\S+/g, '')
+    .replace(/^\s*[-+]\s+/gm, '')
     .replace(/[*_`#>]+/g, '')
     .replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g, '$2')
     .replace(/\s+/g, ' ')
