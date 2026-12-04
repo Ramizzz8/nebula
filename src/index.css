@@ -29,6 +29,15 @@
   --color-nebula-500: #8b63ff;
   --color-nebula-600: #6d45e6;
   --color-cyan-glow: #5ee0ff;
+
+  /* Constelaciones de la galaxia (un color por brazo). */
+  --color-const-0: #a98aff;
+  --color-const-1: #5ee0ff;
+  --color-const-2: #ffb86b;
+  --color-const-3: #ff7eb6;
+  --color-const-4: #7ef0b0;
+  --color-const-5: #f4e46a;
+  --color-const-6: #9fb4ff;
 }
 
 @layer base {
