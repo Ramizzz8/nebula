@@ -17,6 +17,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@react-three/fiber": "^9.8.2",
     "dexie": "^4.4.7",
     "jszip": "^3.10.2",
