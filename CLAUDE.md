@@ -51,16 +51,20 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
 ## Estado
 
 - **Fase 0 (Preparación): terminada y aprobada por el usuario el 2026-12-02.** Layout base (barra superior con buscador desactivado, vista principal con estado vacío, panel lateral con Zustand y cierre con Escape), 3 tests; lint, test y build sin errores.
-- **Fase 1 (Importador): parte de Claude terminada el 2026-12-02; el usuario siguió a la Fase 2 sin objeciones. Falta ChatGPT** (esperando su exportación, que irá en `C:\Users\Asus\dev\nebula-datos\chatgpt\`). Al llegar: estudiar el formato real, documentarlo en `docs/formatos/chatgpt.md`, parser en `src/features/import/chatgpt/` y conectarlo en `readExport.ts` (hoy un `conversations.json` sin `chat_messages` sale como "formato aún no soportado").
-  - Hecho: lectura de varios ZIP (o `conversations.json` suelto) con detección por contenido; conversaciones, proyectos (nota índice + documentos) y memorias de Claude → `Note`; deduplicación; diálogo con vista previa, filtro y casillas; lista y lector provisionales (Markdown como texto).
-- **Fase 2 (Vault): terminada el 2026-12-03, pendiente del OK del usuario** (y de que confirme que `../nebula-datos/vault-prueba` se abre bien en Obsidian; Claude no lo ha abierto en Obsidian, solo lo ha validado por código).
+- **Fase 1 (Importador): terminada el 2026-12-04** (Claude el 2026-12-02; ChatGPT el 2026-12-04 con la exportación real del usuario).
+  - Hecho: lectura de varios ZIP (o JSON suelto) con detección por contenido; conversaciones, proyectos (nota índice + documentos) y memorias de Claude → `Note`; conversaciones de ChatGPT (`conversations-NNN.json`) → `Note`; deduplicación; diálogo con vista previa, filtro y casillas.
+- **Fase 2 (Vault): terminada el 2026-12-03; el usuario abrió el vault en Obsidian y pasó a la Fase 3.**
   - Persistencia en IndexedDB (Dexie): se guardan solo las notas que cambian, se cargan al arrancar, se pide almacenamiento persistente.
   - Enlaces: `src/lib/wikilinks.ts` extrae `[[...]]` (ignora código) y resuelve como Obsidian; `links` se recalcula del contenido tras cada importación.
   - Exportar: frontmatter + Home `Nebula/index.md`; ZIP o carpeta local (File System Access API) sin borrar nada ni pisar ficheros editados fuera (se listan como conflicto y se pueden sobrescribir a mano). La carpeta elegida se recuerda (handle en IndexedDB).
   - Abrir vault: carpeta (File System Access o `webkitdirectory`) o ZIP; ignora `.obsidian`, carpetas con punto y no-Markdown; misma vista previa que importar (`ImportPreview`).
   - "Borrar todos mis datos" con confirmación.
   - Con datos reales: 122 notas → 123 ficheros (con la Home), YAML legible en todos, 0 enlaces sin resolver, ida y vuelta sin cambios. 56 tests + 2 e2e (Chrome real: recarga, descarga del ZIP, borrado).
-- **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md). ChatGPT: pendiente de recibir la exportación.
+- **Fase 3 (Lector y búsqueda): terminada el 2026-12-04, pendiente del OK del usuario.**
+  - Lector: Markdown renderizado y saneado, `[[enlaces]]` navegables con "← Volver", enlaces rotos marcados, callouts plegables, etiquetas/resumen si existen y sección "Enlazada desde" (backlinks).
+  - Búsqueda global (Ctrl+K o `/`): MiniSearch en título, etiquetas y contenido; resultados con título y fragmento resaltados; teclado completo.
+  - Con datos reales (1104 notas, 7,1 MB de texto): consultas de 0,1 a 6 ms; indexar ~1,4 s, por trozos para no congelar la interfaz. 74 tests + 3 e2e.
+- **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md) y [docs/formatos/chatgpt.md](docs/formatos/chatgpt.md).
   - Claves de Claude: llega un manifiesto + varios ZIP por categoría (la app acepta varios a la vez y detecta por rutas internas); el Markdown se genera desde `content[]`, nunca desde `text`; los mensajes forman un árbol con ramas y sin rama activa marcada; `light_metadata` nunca se lee.
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
 
@@ -88,12 +92,25 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
   - Notas de vaults ajenos: `source: vault`, `kind: note`, `group` = carpeta de primer nivel (o "Vault" en la raíz), etiquetas del frontmatter (lista o texto). No se leen etiquetas `#` del texto ni adjuntos.
   - Dexie: base `nebula`, tablas `notes (id, path, updated)` y `settings (key)`.
   - Aviso de Vite: el bundle pasa de 500 kB. Se resolverá con carga diferida en la Fase 5 (Three.js pesa mucho más).
+- 2026-12-04 · **Importador de ChatGPT** (ver docs/formatos/chatgpt.md):
+  - Rama: la que acaba en `current_node`. Solo roles `user`/`assistant`; se omiten `thoughts` y `reasoning_recap`.
+  - Los marcadores de uso privado (U+E200–U+E206) se limpian: las entidades y `url` dejan su texto visible, el resto se borra; las URLs de `content_references` van a **Fuentes**. `check:real` falla si queda alguno.
+  - Imágenes → `*[imagen]*`; notas de voz → `🎙️ transcripción`; adjuntos no imagen → `📎 nombre`.
+  - Rutas `AI Chats/ChatGPT/AAAA-MM-DD Título.md`; id `stableHash('chatgpt:conversation:<id>')`.
+  - Las conversaciones de proyectos (`g-p-…`) van con las demás: el ZIP no trae nombres de proyecto.
+  - `user.json` y `user_settings.json` nunca se leen; los `.dat` no se descomprimen.
+- 2026-12-04 · **Lector y búsqueda (Fase 3):**
+  - Saneado con `react-markdown` (sin `rehype-raw`) + `rehype-sanitize` (lista blanca de GitHub + `open` en `<details>`), en vez de DOMPurify: no hay HTML intermedio que limpiar y el saneado va en el mismo árbol.
+  - Las imágenes remotas no se cargan (se muestran como enlace): evita píxeles de rastreo. Enlaces externos con `noopener noreferrer nofollow`.
+  - `[[enlaces]]` y callouts con plugins de remark propios (`remarkObsidian.ts`), sobre el árbol Markdown: el código nunca se toca. Enlace → `#nota:<destino>`, que el lector pinta como botón.
+  - Historial de navegación en el store (`openLinkedNote`/`goBack`, máx. 50); elegir desde lista o búsqueda empieza historial nuevo.
+  - MiniSearch: tokenizador Unicode, sin tildes ni mayúsculas, prefijo (>2 letras), erratas leves (>4 letras), `AND`, título ×4 y etiquetas ×3. Índice único fuera de React, sincronizado por identidad de objeto (solo reindexa lo que cambia) y en cola.
+  - Estilos del Markdown propios en `index.css` (`.markdown`) en vez de `@tailwindcss/typography`.
 - 2026-12-02 · Regla `jsx-a11y/prefer-tag-over-role` desactivada (obligaba a usar `<output>` para `role="status"`).
 - Pendientes de decidir más adelante (avisado al usuario):
   - CSP estricta vs. preset "Personalizado" (URL arbitraria) → Fase 9.
   - Despliegue recomendado en el VPS (`nebula.andresrami.com`, Caddy permite cabeceras CSP) en vez de GitHub Pages → Fase 9.
   - Acceso de una web pública a Ollama/LM Studio en localhost (CORS + Local Network Access de Chrome) → verificar en Fase 4.
-  - Saneado: `react-markdown` sin `rehype-raw` + `rehype-sanitize` en lugar de DOMPurify → Fase 3.
   - Caso raro: si `uniquePath` renombra un documento de proyecto con " (2)" (choque de nombres), el enlace de su nota índice no resolvería. Si pasa, regenerar los enlaces de la nota índice desde las rutas finales.
   - `group` = carpeta de primer nivel (hoy todo es "AI Chats", una sola constelación). Revisar en la Fase 5 (agrupar por fuente, proyecto o etiquetas).
 
