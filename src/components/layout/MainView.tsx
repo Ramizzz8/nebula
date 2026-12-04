@@ -1,44 +1,73 @@
+import { useState } from 'react'
+import { supportsWebGL } from '../../features/galaxy/environment'
+import { GalaxyView } from '../../features/galaxy/GalaxyView'
+import { Welcome } from '../../features/galaxy/Welcome'
 import { NotesList } from '../../features/notes/NotesList'
+import { NotesStatus } from '../../features/notes/NotesStatus'
 import { useNotesStore } from '../../stores/notesStore'
-import { useUiStore } from '../../stores/uiStore'
+import { useUiStore, type MainViewMode } from '../../stores/uiStore'
+
+const VIEWS: { mode: MainViewMode; label: string }[] = [
+  { mode: 'galaxy', label: 'Galaxia' },
+  { mode: 'list', label: 'Lista' },
+]
 
 /**
- * Vista principal. Sin notas: bienvenida. Con notas: lista provisional
- * (en la Fase 5 aquí vive la galaxia y en la Fase 6 el panel de inicio).
+ * Vista principal. Sin notas: bienvenida con el logo de partículas. Con
+ * notas: la galaxia (o la lista, a elección; y siempre que no haya WebGL).
  */
 export function MainView() {
   const hasNotes = useNotesStore((s) => Object.keys(s.notes).length > 0)
   const hydrated = useNotesStore((s) => s.hydrated)
-  const openImport = useUiStore((s) => s.openImport)
-  const openVault = useUiStore((s) => s.openVault)
+  const mainView = useUiStore((s) => s.mainView)
+  const setMainView = useUiStore((s) => s.setMainView)
+  const [sceneFailed, setSceneFailed] = useState(false)
+  const canGalaxy = supportsWebGL() && !sceneFailed
+  const mode = canGalaxy ? mainView : 'list'
 
   return (
-    <main className="relative flex min-w-0 flex-1 overflow-hidden starfield p-4 sm:p-6">
-      {!hydrated ? null : hasNotes ? (
-        <NotesList />
+    <main className="relative isolate flex min-w-0 flex-1 overflow-hidden starfield">
+      {!hydrated ? null : !hasNotes ? (
+        <Welcome />
       ) : (
-        <div className="m-auto max-w-md text-center">
-          <div className="mx-auto mb-6 size-24 rounded-full bg-[radial-gradient(circle,var(--color-star-50)_0%,var(--color-nebula-400)_25%,color-mix(in_oklab,var(--color-nebula-600)_40%,transparent)_55%,transparent_72%)] blur-[1px]" />
-          <h1 className="text-3xl font-semibold tracking-tight text-star-50">Nebula</h1>
-          <p className="mt-3 text-star-300">
-            Tu segunda memoria: importa tus conversaciones con IA y explóralas como una galaxia.
-          </p>
-          <p className="mt-1 text-sm text-star-500">Todo se queda en tu ordenador.</p>
-          <button
-            type="button"
-            onClick={openImport}
-            className="mt-8 rounded-lg bg-nebula-500 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_24px_-4px_var(--color-nebula-500)] transition-colors hover:bg-nebula-400"
-          >
-            Importar conversaciones
-          </button>
-          <button
-            type="button"
-            onClick={openVault}
-            className="mt-3 block w-full text-sm text-star-300 hover:text-nebula-300"
-          >
-            o abrir un vault de Obsidian
-          </button>
-        </div>
+        <>
+          {mode === 'galaxy' ? (
+            <GalaxyView onFallback={() => setSceneFailed(true)} />
+          ) : (
+            <div className={`flex min-h-0 flex-1 p-4 sm:p-6 ${canGalaxy ? 'pt-16 sm:pt-16' : ''}`}>
+              <NotesList />
+            </div>
+          )}
+          {canGalaxy && (
+            <div
+              role="group"
+              aria-label="Vista"
+              className="absolute top-4 left-4 z-20 flex rounded-lg border border-space-700/80 bg-space-900/80 p-0.5 text-xs backdrop-blur-md"
+            >
+              {VIEWS.map((v) => (
+                <button
+                  key={v.mode}
+                  type="button"
+                  aria-pressed={mode === v.mode}
+                  onClick={() => setMainView(v.mode)}
+                  className="rounded-md px-3 py-1.5 text-star-300 transition-colors hover:text-star-50 aria-pressed:bg-nebula-500/20 aria-pressed:text-nebula-300"
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {sceneFailed && (
+            <p
+              role="status"
+              className="absolute right-4 bottom-4 z-20 max-w-xs rounded-lg bg-space-900/90 px-3 py-2 text-xs text-star-300"
+            >
+              La galaxia no está disponible en este navegador o tarjeta gráfica; se muestra la
+              lista.
+            </p>
+          )}
+          <NotesStatus />
+        </>
       )}
     </main>
   )

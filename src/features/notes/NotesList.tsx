@@ -4,17 +4,11 @@ import { useNotesStore } from '../../stores/notesStore'
 import { useUiStore } from '../../stores/uiStore'
 import type { NoteKind } from '../../types/note'
 
-/**
- * Lista provisional de notas (la vista principal será la galaxia en la Fase 5
- * y el buscador global llega en la Fase 3).
- */
+/** Lista de notas: alternativa a la galaxia (y la vista sin WebGL). */
 export function NotesList() {
   const notes = useNotesStore((s) => s.notes)
   const selectedId = useNotesStore((s) => s.selectedId)
   const selectNote = useNotesStore((s) => s.selectNote)
-  const lastImport = useNotesStore((s) => s.lastImport)
-  const clearLastImport = useNotesStore((s) => s.clearLastImport)
-  const storageError = useNotesStore((s) => s.storageError)
   const openSidePanel = useUiStore((s) => s.openSidePanel)
   const [kind, setKind] = useState<NoteKind | 'all'>('all')
 
@@ -29,30 +23,6 @@ export function NotesList() {
 
   return (
     <section className="mx-auto flex h-full w-full max-w-3xl flex-col" aria-label="Notas">
-      {storageError && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-500/10 px-4 py-2 text-sm text-red-200">
-          {storageError}
-        </p>
-      )}
-      {lastImport && (
-        <div
-          role="status"
-          className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-nebula-500/30 bg-nebula-500/10 px-4 py-2 text-sm text-star-100"
-        >
-          <span>
-            Importación hecha: {lastImport.added} nuevas, {lastImport.updated} actualizadas
-            {lastImport.unchanged ? `, ${lastImport.unchanged} sin cambios` : ''}.
-          </span>
-          <button
-            type="button"
-            onClick={clearLastImport}
-            className="text-star-500 hover:text-star-50"
-            aria-label="Cerrar aviso"
-          >
-            ✕
-          </button>
-        </div>
-      )}
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por tipo">
         {[
           { kind: 'all' as const, label: `Todo (${all.length})` },

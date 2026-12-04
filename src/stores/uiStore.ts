@@ -1,11 +1,26 @@
 import { create } from 'zustand'
+import { isSoftwareRenderer, supportsWebGL } from '../features/galaxy/environment'
 
 /**
  * Estado de la interfaz (no de los datos). Zustand porque es un store global
  * sin providers ni boilerplate: cualquier componente lee solo lo que necesita
  * y solo se vuelve a renderizar si eso cambia.
  */
+export type MainViewMode = 'galaxy' | 'list'
+
+const VIEW_KEY = 'nebula:main-view'
+
+/** La vista que eligió el usuario la última vez; si no, la galaxia (sin GPU, la lista). */
+function initialView(): MainViewMode {
+  const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(VIEW_KEY) : null
+  if (saved === 'galaxy' || saved === 'list') return saved
+  return supportsWebGL() && !isSoftwareRenderer() ? 'galaxy' : 'list'
+}
+
 type UiState = {
+  /** Vista principal con notas: la galaxia 3D o la lista. */
+  mainView: MainViewMode
+  setMainView: (mode: MainViewMode) => void
   sidePanelOpen: boolean
   openSidePanel: () => void
   closeSidePanel: () => void
@@ -19,6 +34,11 @@ type UiState = {
 }
 
 export const useUiStore = create<UiState>()((set) => ({
+  mainView: initialView(),
+  setMainView: (mainView) => {
+    localStorage.setItem(VIEW_KEY, mainView)
+    set({ mainView })
+  },
   sidePanelOpen: false,
   openSidePanel: () => set({ sidePanelOpen: true }),
   closeSidePanel: () => set({ sidePanelOpen: false }),

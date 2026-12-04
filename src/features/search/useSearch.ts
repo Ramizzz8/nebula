@@ -30,6 +30,11 @@ export function useSearchIndexSync() {
   }, [notes])
 }
 
+/** Búsqueda inmediata (sin esperar al render diferido), p. ej. al pulsar Enter. */
+export function searchNow(query: string, limit = 20) {
+  return index.search(query, limit)
+}
+
 export function useSearchResults(
   query: string,
   limit = 20,

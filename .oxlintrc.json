@@ -31,5 +31,13 @@
     ],
     "jsx-a11y/prefer-tag-over-role": "off"
   },
-  "ignorePatterns": ["dist", "coverage", "node_modules"]
+  "ignorePatterns": ["dist", "coverage", "node_modules"],
+  "overrides": [
+    {
+      "files": ["src/features/galaxy/GalaxyScene.tsx"],
+      "rules": {
+        "react/immutability": "off"
+      }
+    }
+  ]
 }

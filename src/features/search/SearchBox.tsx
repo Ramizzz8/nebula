@@ -5,7 +5,7 @@ import { KIND_LABEL, SOURCE_LABEL, formatDate } from '../../lib/format'
 import { useNotesStore } from '../../stores/notesStore'
 import { useUiStore } from '../../stores/uiStore'
 import { highlight, snippet, type Segment } from './searchIndex'
-import { useSearchResults } from './useSearch'
+import { searchNow, useSearchResults } from './useSearch'
 
 function Highlighted({ segments }: { segments: Segment[] }) {
   return segments.map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : s.text))
@@ -77,9 +77,13 @@ export function SearchBox() {
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
             setActive((a) => Math.max(a - 1, 0))
-          } else if (e.key === 'Enter' && showList && hits[current]) {
+          } else if (e.key === 'Enter' && showList) {
+            // Si se escribe y se pulsa Enter muy rápido, la lista aún no se ha actualizado.
+            const list = deferred === query ? hits : searchNow(query)
+            const hit = list[Math.max(0, Math.min(active, list.length - 1))]
+            if (!hit) return
             e.preventDefault()
-            choose(hits[current].note.id)
+            choose(hit.note.id)
           } else if (e.key === 'Escape') {
             // Cierra la lista sin cerrar también el panel lateral.
             if (showList) e.preventDefault()
