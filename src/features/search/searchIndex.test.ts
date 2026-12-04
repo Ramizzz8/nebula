@@ -102,4 +102,9 @@ describe('resaltado', () => {
     expect(s).toContain('clave')
     expect(s.length).toBeLessThanOrEqual(82)
   })
+
+  it('el fragmento no enseña listas de fuentes ni URLs', () => {
+    const text = 'Hola masa.\n\n**Fuentes:**\n- <https://a.example/x>\n\nAdiós https://b.example'
+    expect(snippet(text, ['masa'])).toBe('Hola masa. Adiós')
+  })
 })
