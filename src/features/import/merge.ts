@@ -1,12 +1,15 @@
 import { uniquePath } from '../../lib/filename'
 import type { Note } from '../../types/note'
+import { keepRelatedBlock } from '../enrich/related'
 
 export type ImportStatus = 'new' | 'updated' | 'unchanged'
 
 /** Compara una nota entrante con la que ya existe (si existe). */
 export function importStatus(incoming: Note, existing: Note | undefined): ImportStatus {
   if (!existing) return 'new'
-  return existing.title === incoming.title && existing.content === incoming.content
+  // Los enlaces que el usuario aceptó (al final de la nota) no cuentan como cambio.
+  return existing.title === incoming.title &&
+    keepRelatedBlock(existing.content, incoming.content) === existing.content
     ? 'unchanged'
     : 'updated'
 }
@@ -39,8 +42,15 @@ export function mergeNotes(
       notes[note.id] = {
         ...note,
         path: prev.path,
+        // Lo que añadió el usuario o la IA se conserva: etiquetas, resumen,
+        // enlaces aceptados y sugerencias. Como el contenido cambia, la nota
+        // queda pendiente de volver a enriquecer (su hash ya no coincide).
+        content: keepRelatedBlock(prev.content, note.content),
         tags: [...new Set([...prev.tags, ...note.tags])],
         summary: prev.summary ?? note.summary,
+        enrichment: prev.enrichment,
+        suggestedLinks: prev.suggestedLinks,
+        rejectedLinks: prev.rejectedLinks,
       }
       updated++
     } else {

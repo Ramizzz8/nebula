@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { mergeNotes } from '../features/import/merge'
 import { deleteAllData, loadAllNotes, requestPersistentStorage, saveNotes } from '../lib/db'
-import { resolveAllLinks } from '../lib/wikilinks'
+import { addRelatedLinks } from '../features/enrich/related'
+import { duplicatedBasenames, resolveAllLinks, wikiLinkTo } from '../lib/wikilinks'
+import { stableHash } from '../lib/hash'
 import type { Note } from '../types/note'
 
 export type ImportSummary = { added: number; updated: number; unchanged: number }
@@ -30,6 +32,62 @@ type NotesState = {
   openLinkedNote: (id: string) => void
   goBack: () => void
   clearLastImport: () => void
+  /** Guarda notas modificadas (p. ej. por la IA). Recalcula enlaces si cambia el contenido. */
+  updateNotes: (changed: Note[]) => Promise<void>
+  /** Acepta enlaces sugeridos: se escriben en la nota como [[enlaces]]. */
+  acceptLinks: (noteId: string, targetIds: string[]) => Promise<void>
+  /** Rechaza enlaces sugeridos: no se vuelven a proponer. */
+  rejectLinks: (noteId: string, targetIds: string[]) => Promise<void>
+  acceptAllSuggestions: () => Promise<void>
+  rejectAllSuggestions: () => Promise<void>
+}
+
+type Decision = [noteId: string, targetIds: string[]]
+
+const pendingSuggestions = (notes: Record<string, Note>): Decision[] =>
+  Object.values(notes)
+    .filter((n) => n.suggestedLinks?.length)
+    .map((n) => [n.id, n.suggestedLinks!])
+
+/** Notas con los enlaces aceptados escritos como [[enlaces]] al final. */
+function acceptedNotes(notes: Record<string, Note>, decisions: Decision[]): Note[] {
+  const dup = duplicatedBasenames(Object.values(notes))
+  return decisions.flatMap(([noteId, targetIds]) => {
+    const note = notes[noteId]
+    if (!note) return []
+    const targets = targetIds.map((id) => notes[id]).filter(Boolean)
+    const content = addRelatedLinks(
+      note.content,
+      targets.map((t) => wikiLinkTo(t, dup, t.title)),
+    )
+    const accepted = new Set(targetIds)
+    const suggested = (note.suggestedLinks ?? []).filter((id) => !accepted.has(id))
+    // El contenido cambia por decisión del usuario: no hace falta volver a
+    // enriquecer la nota, así que el hash se actualiza.
+    const enrichment =
+      note.enrichment && note.enrichment.contentHash === stableHash(note.content)
+        ? { ...note.enrichment, contentHash: stableHash(content) }
+        : note.enrichment
+    return [
+      { ...note, content, enrichment, suggestedLinks: suggested.length ? suggested : undefined },
+    ]
+  })
+}
+
+function rejectedNotes(notes: Record<string, Note>, decisions: Decision[]): Note[] {
+  return decisions.flatMap(([noteId, targetIds]) => {
+    const note = notes[noteId]
+    if (!note) return []
+    const rejected = new Set(targetIds)
+    const suggested = (note.suggestedLinks ?? []).filter((id) => !rejected.has(id))
+    return [
+      {
+        ...note,
+        suggestedLinks: suggested.length ? suggested : undefined,
+        rejectedLinks: [...new Set([...(note.rejectedLinks ?? []), ...targetIds])],
+      },
+    ]
+  })
 }
 
 export const useNotesStore = create<NotesState>()((set, get) => ({
@@ -88,4 +146,37 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
     if (history.length) set({ selectedId: history.at(-1)!, history: history.slice(0, -1) })
   },
   clearLastImport: () => set({ lastImport: null }),
+
+  updateNotes: async (changed) => {
+    if (!changed.length) return
+    const before = get().notes
+    let notes = { ...before }
+    for (const n of changed) notes[n.id] = n
+    if (changed.some((n) => before[n.id]?.content !== n.content)) notes = resolveAllLinks(notes)
+    set({ notes })
+    const toSave = Object.values(notes).filter((n) => before[n.id] !== n)
+    try {
+      await saveNotes(toSave)
+    } catch {
+      set({ storageError: 'No se han podido guardar los cambios en el navegador.' })
+    }
+  },
+
+  acceptLinks: async (noteId, targetIds) => {
+    await get().updateNotes(acceptedNotes(get().notes, [[noteId, targetIds]]))
+  },
+
+  rejectLinks: async (noteId, targetIds) => {
+    await get().updateNotes(rejectedNotes(get().notes, [[noteId, targetIds]]))
+  },
+
+  acceptAllSuggestions: async () => {
+    const { notes } = get()
+    await get().updateNotes(acceptedNotes(notes, pendingSuggestions(notes)))
+  },
+
+  rejectAllSuggestions: async () => {
+    const { notes } = get()
+    await get().updateNotes(rejectedNotes(notes, pendingSuggestions(notes)))
+  },
 }))

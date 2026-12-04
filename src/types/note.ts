@@ -31,6 +31,22 @@ export type Note = {
   links: string[]
   /** Markdown completo, sin el frontmatter. */
   content: string
+  /** Enriquecimiento con IA: con qué y sobre qué contenido (para no repetir). */
+  enrichment?: Enrichment
+  /** Enlaces sugeridos por la IA pendientes de revisar (ids). No se escriben sin confirmación. */
+  suggestedLinks?: string[]
+  /** Sugerencias rechazadas: no se vuelven a proponer. */
+  rejectedLinks?: string[]
+}
+
+export type Enrichment = {
+  model: string
+  /** Cuándo se generaron resumen y etiquetas. */
+  at: string
+  /** Hash del contenido enriquecido: si cambia, se vuelve a enriquecer. */
+  contentHash: string
+  /** Cuándo se buscaron enlaces sugeridos. */
+  linksAt?: string
 }
 
 export type GraphNode = { id: string; title: string; group: string; size: number }
