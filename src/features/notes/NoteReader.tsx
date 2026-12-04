@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import { KIND_LABEL, SOURCE_LABEL, formatDate } from '../../lib/format'
 import { useNotesStore } from '../../stores/notesStore'
 import type { Note } from '../../types/note'
@@ -16,12 +16,6 @@ export function NoteReader({ note }: { note: Note }) {
     return id ? s.notes[id] : undefined
   })
   const onOpenNote = useCallback((id: string) => openLinkedNote(id), [openLinkedNote])
-  const scroller = useRef<HTMLDivElement>(null)
-
-  // Al cambiar de nota, se empieza a leer desde arriba.
-  useEffect(() => {
-    scroller.current?.scrollTo?.({ top: 0 })
-  }, [note.id])
 
   return (
     <article className="flex min-h-0 flex-1 flex-col" aria-label={note.title}>
@@ -57,7 +51,8 @@ export function NoteReader({ note }: { note: Note }) {
           {note.path}
         </p>
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+      {/* key: al cambiar de nota se vuelve a montar y se lee desde arriba. */}
+      <div key={note.id} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <Markdown content={note.content} resolve={resolve} onOpenNote={onOpenNote} />
         <section
           aria-label="Enlaces entrantes"

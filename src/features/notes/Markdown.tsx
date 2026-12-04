@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { createContext, memo, useContext, useMemo, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
@@ -22,70 +22,80 @@ const schema = {
   },
 }
 
-type Props = {
-  content: string
+type LinkContext = {
   resolve: (target: string) => Note | undefined
   onOpenNote: (id: string) => void
 }
+const LinkCtx = createContext<LinkContext>({ resolve: () => undefined, onOpenNote: () => {} })
+
+function WikiLink({ target, children }: { target: string; children: ReactNode }) {
+  const { resolve, onOpenNote } = useContext(LinkCtx)
+  const note = resolve(target.split(/[#^]/, 1)[0])
+  if (!note) {
+    return (
+      <span
+        className="text-star-500 underline decoration-dashed underline-offset-2"
+        title={`«${target}» no existe todavía`}
+      >
+        {children}
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpenNote(note.id)}
+      className="wikilink"
+      title={note.path}
+    >
+      {children}
+    </button>
+  )
+}
+
+const components: Components = {
+  a({ href = '', children }) {
+    if (href.startsWith(WIKILINK_PREFIX)) {
+      const target = decodeURIComponent(href.slice(WIKILINK_PREFIX.length))
+      return <WikiLink target={target}>{children}</WikiLink>
+    }
+    if (href.startsWith('#')) return <a href={href}>{children}</a>
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow">
+        {children}
+      </a>
+    )
+  },
+  img({ src, alt }) {
+    const url = typeof src === 'string' ? src : ''
+    return /^https?:/i.test(url) ? (
+      <a href={url} target="_blank" rel="noopener noreferrer nofollow">
+        🖼️ {alt || 'imagen'}
+      </a>
+    ) : (
+      <span>🖼️ {alt || 'imagen'}</span>
+    )
+  },
+}
+
+const remarkPlugins = [remarkGfm, remarkWikiLinks, remarkCallouts]
+const rehypePlugins = [[rehypeSanitize, schema]] as const
+
+type Props = LinkContext & { content: string }
 
 export const Markdown = memo(function Markdown({ content, resolve, onOpenNote }: Props) {
-  const components = useMemo<Components>(
-    () => ({
-      a({ href = '', children }) {
-        if (href.startsWith(WIKILINK_PREFIX)) {
-          const target = decodeURIComponent(href.slice(WIKILINK_PREFIX.length))
-          const note = resolve(target.split(/[#^]/, 1)[0])
-          if (!note) {
-            return (
-              <span
-                className="text-star-500 underline decoration-dashed underline-offset-2"
-                title={`«${target}» no existe todavía`}
-              >
-                {children}
-              </span>
-            )
-          }
-          return (
-            <button
-              type="button"
-              onClick={() => onOpenNote(note.id)}
-              className="wikilink"
-              title={note.path}
-            >
-              {children}
-            </button>
-          )
-        }
-        if (href.startsWith('#')) return <a href={href}>{children}</a>
-        return (
-          <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-            {children}
-          </a>
-        )
-      },
-      img({ src, alt }) {
-        const url = typeof src === 'string' ? src : ''
-        return /^https?:/i.test(url) ? (
-          <a href={url} target="_blank" rel="noopener noreferrer nofollow">
-            🖼️ {alt || 'imagen'}
-          </a>
-        ) : (
-          <span>🖼️ {alt || 'imagen'}</span>
-        )
-      },
-    }),
-    [resolve, onOpenNote],
-  )
-
+  const ctx = useMemo(() => ({ resolve, onOpenNote }), [resolve, onOpenNote])
   return (
-    <div className="markdown">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkWikiLinks, remarkCallouts]}
-        rehypePlugins={[[rehypeSanitize, schema]]}
-        components={components}
-      >
-        {content}
-      </ReactMarkdown>
-    </div>
+    <LinkCtx value={ctx}>
+      <div className="markdown">
+        <ReactMarkdown
+          remarkPlugins={remarkPlugins}
+          rehypePlugins={rehypePlugins as never}
+          components={components}
+        >
+          {content}
+        </ReactMarkdown>
+      </div>
+    </LinkCtx>
   )
 })
