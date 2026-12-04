@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { getSetting, setSetting } from '../../lib/db'
 import { plural } from '../../lib/plural'
+import { useAiStore } from '../../stores/aiStore'
 import { useNotesStore } from '../../stores/notesStore'
 import { useUiStore } from '../../stores/uiStore'
 import { ImportPreview } from '../import/ImportPreview'
@@ -172,7 +173,8 @@ export function VaultDialog() {
           <p>
             Se borrarán de este navegador{' '}
             <strong className="text-star-50">{plural(count, 'nota', 'notas')}</strong> y los ajustes
-            guardados. <strong className="text-star-50">No se puede deshacer.</strong>
+            guardados (también las conexiones y claves de IA).{' '}
+            <strong className="text-star-50">No se puede deshacer.</strong>
           </p>
           <p>Los ficheros que hayas guardado en tu disco o descargado en ZIP no se tocan.</p>
           <div className="flex justify-end gap-3 pt-2">
@@ -187,6 +189,8 @@ export function VaultDialog() {
               type="button"
               onClick={async () => {
                 await clearAll()
+                // Los ajustes borrados incluyen las conexiones de IA.
+                await useAiStore.getState().load()
                 setSavedDir(null)
                 setConflicts(null)
                 setView({ kind: 'menu' })

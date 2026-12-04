@@ -31,6 +31,12 @@ type UiState = {
   vaultOpen: boolean
   openVault: () => void
   closeVault: () => void
+  aiOpen: boolean
+  openAi: () => void
+  closeAi: () => void
+  enrichOpen: boolean
+  openEnrich: () => void
+  closeEnrich: () => void
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -49,4 +55,10 @@ export const useUiStore = create<UiState>()((set) => ({
   vaultOpen: false,
   openVault: () => set({ vaultOpen: true }),
   closeVault: () => set({ vaultOpen: false }),
+  aiOpen: false,
+  openAi: () => set({ aiOpen: true }),
+  closeAi: () => set({ aiOpen: false }),
+  enrichOpen: false,
+  openEnrich: () => set({ enrichOpen: true }),
+  closeEnrich: () => set({ enrichOpen: false }),
 }))

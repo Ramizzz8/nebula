@@ -53,6 +53,7 @@ export function NoteReader({ note }: { note: Note }) {
       </header>
       {/* key: al cambiar de nota se vuelve a montar y se lee desde arriba. */}
       <div key={note.id} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <SuggestedLinks note={note} />
         <Markdown content={note.content} resolve={resolve} onOpenNote={onOpenNote} />
         <section
           aria-label="Enlaces entrantes"
@@ -82,5 +83,79 @@ export function NoteReader({ note }: { note: Note }) {
         </section>
       </div>
     </article>
+  )
+}
+
+/** Enlaces que propone la IA: no se escriben en la nota hasta aceptarlos. */
+function SuggestedLinks({ note }: { note: Note }) {
+  const notes = useNotesStore((s) => s.notes)
+  const acceptLinks = useNotesStore((s) => s.acceptLinks)
+  const rejectLinks = useNotesStore((s) => s.rejectLinks)
+  const openLinkedNote = useNotesStore((s) => s.openLinkedNote)
+  const targets = (note.suggestedLinks ?? []).map((id) => notes[id]).filter(Boolean)
+  if (!targets.length) return null
+  const ids = targets.map((t) => t.id)
+
+  return (
+    <section
+      aria-label="Enlaces sugeridos por la IA"
+      className="mb-5 space-y-2 rounded-lg border border-nebula-500/30 bg-nebula-500/5 p-3 text-sm"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="mr-auto font-medium text-star-100">La IA sugiere enlazar con</h4>
+        {targets.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => void acceptLinks(note.id, ids)}
+              className="rounded-md px-2 py-1 text-xs text-nebula-300 hover:bg-space-700"
+            >
+              Aceptar todos
+            </button>
+            <button
+              type="button"
+              onClick={() => void rejectLinks(note.id, ids)}
+              className="rounded-md px-2 py-1 text-xs text-star-500 hover:bg-space-700 hover:text-star-300"
+            >
+              Rechazar todos
+            </button>
+          </>
+        )}
+      </div>
+      <ul className="space-y-1">
+        {targets.map((t) => (
+          <li key={t.id} className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openLinkedNote(t.id)}
+              className="min-w-0 flex-1 truncate text-left text-nebula-300 hover:text-nebula-400"
+              title={t.summary ?? t.title}
+            >
+              {t.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => void acceptLinks(note.id, [t.id])}
+              aria-label={`Aceptar enlace a «${t.title}»`}
+              className="rounded-md px-2 py-1 text-xs text-emerald-300 hover:bg-space-700"
+            >
+              Aceptar
+            </button>
+            <button
+              type="button"
+              onClick={() => void rejectLinks(note.id, [t.id])}
+              aria-label={`Rechazar enlace a «${t.title}»`}
+              className="rounded-md px-2 py-1 text-xs text-star-500 hover:bg-space-700 hover:text-star-300"
+            >
+              Rechazar
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-star-500">
+        Al aceptar, se añade a la nota una sección «Notas relacionadas» con el [[enlace]], que
+        también verás en Obsidian.
+      </p>
+    </section>
   )
 }
