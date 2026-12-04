@@ -32,7 +32,8 @@ test('importar la exportación de Claude y leer una nota', async ({ page }) => {
   ).toBeVisible()
   await dialog.getByRole('button', { name: 'Importar 10 notas' }).click()
 
-  await expect(page.getByRole('status')).toContainText('10 nuevas')
+  await expect(page.getByText(/Importación hecha: 10 nuevas/)).toBeVisible()
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await page.getByRole('button', { name: /Configurar CORS en Flask/ }).click()
   const reader = page.getByRole('article', { name: 'Configurar CORS en Flask' })
   await expect(reader).toContainText('from flask_cors import CORS')

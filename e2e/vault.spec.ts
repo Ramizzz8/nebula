@@ -17,9 +17,10 @@ test('las notas siguen tras recargar, se exportan en ZIP y se pueden borrar', as
   await page.getByRole('button', { name: 'Importar conversaciones' }).click()
   await page.getByLabel('Ficheros de exportación').setInputFiles([await conversationsZip()])
   await page.getByRole('button', { name: 'Importar 3 notas' }).click()
+  await page.getByRole('button', { name: 'Lista', exact: true }).click()
   await expect(page.getByRole('button', { name: /Configurar CORS en Flask/ })).toBeVisible()
 
-  // Recargar: IndexedDB las conserva
+  // Recargar: IndexedDB las conserva (y se recuerda la vista de lista)
   await page.reload()
   await expect(page.getByRole('button', { name: /Configurar CORS en Flask/ })).toBeVisible()
 

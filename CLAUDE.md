@@ -60,10 +60,15 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
   - Abrir vault: carpeta (File System Access o `webkitdirectory`) o ZIP; ignora `.obsidian`, carpetas con punto y no-Markdown; misma vista previa que importar (`ImportPreview`).
   - "Borrar todos mis datos" con confirmación.
   - Con datos reales: 122 notas → 123 ficheros (con la Home), YAML legible en todos, 0 enlaces sin resolver, ida y vuelta sin cambios. 56 tests + 2 e2e (Chrome real: recarga, descarga del ZIP, borrado).
-- **Fase 3 (Lector y búsqueda): terminada el 2026-12-04, pendiente del OK del usuario.**
+- **Fase 3 (Lector y búsqueda): terminada el 2026-12-04; el usuario pidió antes el diseño (no hubo OK explícito).**
   - Lector: Markdown renderizado y saneado, `[[enlaces]]` navegables con "← Volver", enlaces rotos marcados, callouts plegables, etiquetas/resumen si existen y sección "Enlazada desde" (backlinks).
   - Búsqueda global (Ctrl+K o `/`): MiniSearch en título, etiquetas y contenido; resultados con título y fragmento resaltados; teclado completo.
   - Con datos reales (1104 notas, 7,1 MB de texto): consultas de 0,1 a 6 ms; indexar ~1,4 s, por trozos para no congelar la interfaz. 74 tests + 3 e2e.
+- **Diseño (galaxia y logo de partículas, adelanta parte de la Fase 5): terminado el 2026-12-04, pendiente del OK del usuario.**
+  - Bienvenida: el logo de Nebula se forma con ~22.000 partículas que llegan dispersas y se apartan del puntero (técnica tipo onestic.com, con nuestro logo).
+  - Galaxia: cada constelación (Claude, ChatGPT, Proyectos, Memoria, carpetas de un vault) es un brazo espiral; lo reciente, cerca del núcleo; tamaño según enlaces. Hover con título, clic abre la nota y la cámara vuela a ella; la búsqueda también vuela; leyenda navegable con teclado.
+  - Usabilidad: vista Galaxia/Lista recordada; sin WebGL, con pérdida de contexto o con render por software → lista; movimiento reducido respetado; aviso de ayuda descartable; leyenda plegable en móvil; etiquetas sin solaparse; tooltip que no se sale.
+  - 79 tests + 4 e2e. 144 FPS con 1.100 notas a 1400×860 (Playwright, Chrome real).
 - **Formatos de exportación** (estudiados con ficheros reales, solo estructura): [docs/formatos/claude.md](docs/formatos/claude.md) y [docs/formatos/chatgpt.md](docs/formatos/chatgpt.md).
   - Claves de Claude: llega un manifiesto + varios ZIP por categoría (la app acepta varios a la vez y detecta por rutas internas); el Markdown se genera desde `content[]`, nunca desde `text`; los mensajes forman un árbol con ramas y sin rama activa marcada; `light_metadata` nunca se lee.
 - Fases: 0 Preparación · 1 Importador · 2 Vault · 3 Lector y búsqueda · 4 IA y enriquecimiento · 5 Galaxia · 6 Panel de inicio · 7 Pregúntale a tu memoria · 8 Onboarding y landing · 9 Despliegue y documentación. (La 9b no aplica.)
@@ -106,13 +111,18 @@ Comandos: `npm run dev` · `npm test` · `npm run test:e2e` (levanta su propio s
   - Historial de navegación en el store (`openLinkedNote`/`goBack`, máx. 50); elegir desde lista o búsqueda empieza historial nuevo.
   - MiniSearch: tokenizador Unicode, sin tildes ni mayúsculas, prefijo (>2 letras), erratas leves (>4 letras), `AND`, título ×4 y etiquetas ×3. Índice único fuera de React, sincronizado por identidad de objeto (solo reindexa lo que cambia) y en cola.
   - Estilos del Markdown propios en `index.css` (`.markdown`) en vez de `@tailwindcss/typography`.
+- 2026-12-04 · **Diseño: galaxia y logo de partículas:**
+  - `three` + `@react-three/fiber`, sin drei ni postprocessing: el brillo sale de mezcla aditiva y puntos gaussianos (más ligero). Galaxia propia en vez de `react-force-graph-3d`: el layout de galaxia espiral es la idea del producto y un grafo de fuerzas no la da.
+  - Constelaciones por fuente/tipo (resuelve el pendiente de `group`); vaults ajenos, por carpeta de primer nivel. Máx. 7 brazos; el resto, "Otras notas". Layout determinista (semilla = id).
+  - La escena va en un chunk diferido (~950 kB); el principal sigue avisando de tamaño (769 kB) → revisar en la Fase 9.
+  - Detección de render por software (SwiftShader/llvmpipe) y equipos modestos (táctil o ≤ 2 núcleos): menos partículas y lista por defecto.
+  - `react/immutability` de oxlint desactivada solo en `GalaxyScene.tsx`: en R3F se mutan uniforms y objetos de Three en `useFrame` por diseño.
 - 2026-12-02 · Regla `jsx-a11y/prefer-tag-over-role` desactivada (obligaba a usar `<output>` para `role="status"`).
 - Pendientes de decidir más adelante (avisado al usuario):
   - CSP estricta vs. preset "Personalizado" (URL arbitraria) → Fase 9.
   - Despliegue recomendado en el VPS (`nebula.andresrami.com`, Caddy permite cabeceras CSP) en vez de GitHub Pages → Fase 9.
   - Acceso de una web pública a Ollama/LM Studio en localhost (CORS + Local Network Access de Chrome) → verificar en Fase 4.
   - Caso raro: si `uniquePath` renombra un documento de proyecto con " (2)" (choque de nombres), el enlace de su nota índice no resolvería. Si pasa, regenerar los enlaces de la nota índice desde las rutas finales.
-  - `group` = carpeta de primer nivel (hoy todo es "AI Chats", una sola constelación). Revisar en la Fase 5 (agrupar por fuente, proyecto o etiquetas).
 
 ## Entorno
 
