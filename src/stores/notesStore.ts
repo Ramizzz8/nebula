@@ -18,11 +18,17 @@ type NotesState = {
   /** Último error al guardar en el navegador (p. ej. sin espacio). */
   storageError: string | null
   selectedId: string | null
+  /** Notas visitadas antes de la actual al navegar por [[enlaces]]. */
+  history: string[]
   lastImport: ImportSummary | null
   load: () => Promise<void>
   importNotes: (incoming: Note[]) => Promise<ImportSummary>
   clearAll: () => Promise<void>
+  /** Selecciona una nota desde fuera (lista, búsqueda): empieza historial nuevo. */
   selectNote: (id: string | null) => void
+  /** Navega a una nota desde otra (enlace, backlink): se puede volver atrás. */
+  openLinkedNote: (id: string) => void
+  goBack: () => void
   clearLastImport: () => void
 }
 
@@ -31,6 +37,7 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
   hydrated: false,
   storageError: null,
   selectedId: null,
+  history: [],
   lastImport: null,
 
   load: async () => {
@@ -67,9 +74,18 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
 
   clearAll: async () => {
     await deleteAllData()
-    set({ notes: {}, selectedId: null, lastImport: null, storageError: null })
+    set({ notes: {}, selectedId: null, history: [], lastImport: null, storageError: null })
   },
 
-  selectNote: (id) => set({ selectedId: id }),
+  selectNote: (id) => set({ selectedId: id, history: [] }),
+  openLinkedNote: (id) => {
+    const { selectedId, history } = get()
+    if (id === selectedId) return
+    set({ selectedId: id, history: selectedId ? [...history, selectedId].slice(-50) : history })
+  },
+  goBack: () => {
+    const { history } = get()
+    if (history.length) set({ selectedId: history.at(-1)!, history: history.slice(0, -1) })
+  },
   clearLastImport: () => set({ lastImport: null }),
 }))

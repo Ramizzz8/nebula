@@ -75,3 +75,87 @@
     260px 260px,
     100% 100%;
 }
+
+/*
+ * Markdown de las notas. Estilos propios en vez de @tailwindcss/typography:
+ * son pocas reglas y así encajan con el tema.
+ */
+@layer components {
+  .markdown {
+    @apply text-[0.94rem] leading-relaxed break-words text-star-100;
+  }
+  .markdown > * + * {
+    @apply mt-3;
+  }
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    @apply mt-6 mb-2 font-semibold text-star-50;
+  }
+  .markdown h1 {
+    @apply text-xl;
+  }
+  .markdown h2 {
+    @apply text-lg;
+  }
+  .markdown h3 {
+    @apply text-base;
+  }
+  .markdown :is(p, ul, ol, pre, blockquote, details, table) + * {
+    @apply mt-3;
+  }
+  .markdown :is(ul, ol) {
+    @apply space-y-1 pl-6;
+  }
+  .markdown ul {
+    @apply list-disc;
+  }
+  .markdown ol {
+    @apply list-decimal;
+  }
+  .markdown li > :is(ul, ol) {
+    @apply mt-1;
+  }
+  .markdown a,
+  .markdown .wikilink {
+    @apply cursor-pointer text-nebula-300 underline decoration-nebula-500/50 underline-offset-2 hover:text-nebula-400 hover:decoration-nebula-400;
+  }
+  .markdown strong {
+    @apply font-semibold text-star-50;
+  }
+  .markdown code {
+    @apply rounded bg-space-800 px-1 py-0.5 font-mono text-[0.85em] text-cyan-glow/90;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg border border-space-700 bg-space-950/80 p-3 text-[0.82rem] leading-snug;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0 text-star-100;
+  }
+  .markdown blockquote {
+    @apply border-l-2 border-nebula-500/50 pl-3 text-star-300;
+  }
+  .markdown details {
+    @apply rounded-lg border border-space-700 bg-space-800/50 px-3 py-2 text-star-300;
+  }
+  .markdown details > summary {
+    @apply cursor-pointer font-medium text-star-100;
+  }
+  .markdown details[open] > summary {
+    @apply mb-2;
+  }
+  .markdown hr {
+    @apply my-6 border-space-700;
+  }
+  .markdown table {
+    @apply block overflow-x-auto text-sm;
+  }
+  .markdown :is(th, td) {
+    @apply border border-space-700 px-2 py-1 text-left;
+  }
+  .markdown th {
+    @apply bg-space-800 font-semibold;
+  }
+  .markdown mark,
+  .search-hit mark {
+    @apply rounded-sm bg-amber-300/25 px-0.5 text-amber-100;
+  }
+}
