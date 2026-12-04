@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import { SearchIcon } from '../../components/icons'
+import { plural } from '../../lib/plural'
 import { KIND_LABEL, SOURCE_LABEL, formatDate } from '../../lib/format'
 import { useNotesStore } from '../../stores/notesStore'
 import { useUiStore } from '../../stores/uiStore'
@@ -94,7 +95,7 @@ export function SearchBox() {
               ? indexing
                 ? 'Preparando la búsqueda…'
                 : 'Sin resultados.'
-              : `${hits.length === 20 ? 'Los 20 mejores resultados' : `${hits.length} resultados`}${indexing ? ' (aún indexando)' : ''}`}
+              : `${hits.length === 20 ? 'Los 20 mejores resultados' : plural(hits.length, 'resultado', 'resultados')}${indexing ? ' (aún indexando)' : ''}`}
           </p>
           <div
             id={listId}

@@ -75,6 +75,11 @@ describe('índice de búsqueda', () => {
   })
 })
 
+const hits = (t: string, q: string) =>
+  highlight(t, [q])
+    .filter((s) => s.hit)
+    .map((s) => s.text)
+
 describe('resaltado', () => {
   it('marca las palabras que empiezan por el término, respetando tildes', () => {
     expect(highlight('Canción y canciones', ['cancion'])).toEqual([
@@ -83,6 +88,11 @@ describe('resaltado', () => {
       { text: 'cancion', hit: true },
       { text: 'es', hit: false },
     ])
+  })
+
+  it('resalta aunque haya emojis o tildes descompuestas', () => {
+    expect(hits('🎙️ Vale, gracias', 'gracias')).toEqual(['gracias'])
+    expect(hits('café rico', 'cafe')).toEqual(['café'])
   })
 
   it('el fragmento empieza cerca del término', () => {

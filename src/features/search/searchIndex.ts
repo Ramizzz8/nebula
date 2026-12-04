@@ -97,9 +97,15 @@ export type Segment = { text: string; hit: boolean }
 /** Divide `text` en trozos marcando las palabras que empiezan por algún término. */
 export function highlight(text: string, terms: string[]): Segment[] {
   if (!terms.length || !text) return [{ text, hit: false }]
-  const norm = normalize(text)
-  // normalize() puede cambiar la longitud en casos raros (ligaduras): sin resaltado.
-  if (norm.length !== text.length) return [{ text, hit: false }]
+  // Se normaliza carácter a carácter guardando de qué posición original viene
+  // cada uno: quitar tildes o selectores de emoji cambia la longitud.
+  let norm = ''
+  const origin: number[] = []
+  for (let i = 0; i < text.length; i++) {
+    const n = normalize(text[i])
+    norm += n
+    for (let k = 0; k < n.length; k++) origin.push(i)
+  }
   const sorted = [...new Set(terms)].toSorted((a, b) => b.length - a.length)
   const segments: Segment[] = []
   let last = 0
@@ -108,10 +114,13 @@ export function highlight(text: string, terms: string[]): Segment[] {
     const w = m[0]
     const term = sorted.find((t) => w.startsWith(t))
     if (!term) continue
-    const start = m.index
+    const start = origin[m.index]
+    let end = origin[m.index + term.length - 1] + 1
+    // Incluye las marcas combinadas que sigan (p. ej. "e" + tilde suelta).
+    while (end < text.length && normalize(text[end]) === '') end++
     if (start > last) segments.push({ text: text.slice(last, start), hit: false })
-    segments.push({ text: text.slice(start, start + term.length), hit: true })
-    last = start + term.length
+    segments.push({ text: text.slice(start, end), hit: true })
+    last = end
   }
   if (last < text.length) segments.push({ text: text.slice(last), hit: false })
   return segments
