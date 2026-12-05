@@ -1,8 +1,14 @@
 import { create } from 'zustand'
 import { mergeNotes } from '../features/import/merge'
 import { deleteAllData, loadAllNotes, requestPersistentStorage, saveNotes } from '../lib/db'
-import { addRelatedLinks } from '../features/enrich/related'
-import { duplicatedBasenames, resolveAllLinks, wikiLinkTo } from '../lib/wikilinks'
+import { addRelatedLinks, removeRelatedLines } from '../features/enrich/related'
+import {
+  createLinkResolver,
+  duplicatedBasenames,
+  extractWikiLinks,
+  resolveAllLinks,
+  wikiLinkTo,
+} from '../lib/wikilinks'
 import { stableHash } from '../lib/hash'
 import type { Note } from '../types/note'
 
@@ -40,6 +46,10 @@ type NotesState = {
   rejectLinks: (noteId: string, targetIds: string[]) => Promise<void>
   acceptAllSuggestions: () => Promise<void>
   rejectAllSuggestions: () => Promise<void>
+  /** Quita un enlace aceptado de «Notas relacionadas»; no se vuelve a sugerir. */
+  removeRelatedLink: (noteId: string, targetId: string) => Promise<void>
+  /** Marca notas ya enriquecidas para que el próximo lote las rehaga. */
+  markForRedo: (ids: string[]) => Promise<void>
 }
 
 type Decision = [noteId: string, targetIds: string[]]
@@ -64,14 +74,18 @@ function acceptedNotes(notes: Record<string, Note>, decisions: Decision[]): Note
     const suggested = (note.suggestedLinks ?? []).filter((id) => !accepted.has(id))
     // El contenido cambia por decisión del usuario: no hace falta volver a
     // enriquecer la nota, así que el hash se actualiza.
-    const enrichment =
-      note.enrichment && note.enrichment.contentHash === stableHash(note.content)
-        ? { ...note.enrichment, contentHash: stableHash(content) }
-        : note.enrichment
+    const enrichment = keepEnrichmentFresh(note, content)
     return [
       { ...note, content, enrichment, suggestedLinks: suggested.length ? suggested : undefined },
     ]
   })
+}
+
+/** Si el enriquecimiento estaba al día, sigue al día con el contenido nuevo. */
+function keepEnrichmentFresh(note: Note, content: string): Note['enrichment'] {
+  return note.enrichment && note.enrichment.contentHash === stableHash(note.content)
+    ? { ...note.enrichment, contentHash: stableHash(content) }
+    : note.enrichment
 }
 
 function rejectedNotes(notes: Record<string, Note>, decisions: Decision[]): Note[] {
@@ -178,5 +192,35 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
   rejectAllSuggestions: async () => {
     const { notes } = get()
     await get().updateNotes(rejectedNotes(notes, pendingSuggestions(notes)))
+  },
+
+  removeRelatedLink: async (noteId, targetId) => {
+    const { notes } = get()
+    const note = notes[noteId]
+    if (!note) return
+    const resolve = createLinkResolver(Object.values(notes))
+    const content = removeRelatedLines(note.content, (line) =>
+      extractWikiLinks(line).some((l) => resolve(l.target)?.id === targetId),
+    )
+    if (content === note.content) return
+    await get().updateNotes([
+      {
+        ...note,
+        content,
+        enrichment: keepEnrichmentFresh(note, content),
+        rejectedLinks: [...new Set([...(note.rejectedLinks ?? []), targetId])],
+      },
+    ])
+  },
+
+  markForRedo: async (ids) => {
+    const { notes } = get()
+    await get().updateNotes(
+      ids
+        .map((id) => notes[id])
+        .filter((n) => n?.enrichment)
+        // Sin hash, `needsSummary` la da por pendiente (también tras recargar).
+        .map((n) => ({ ...n, enrichment: { ...n.enrichment!, contentHash: '' } })),
+    )
   },
 }))

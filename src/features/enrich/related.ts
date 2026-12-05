@@ -39,3 +39,29 @@ export function keepRelatedBlock(previous: string, next: string): string {
   if (!block || extractRelatedBlock(next)) return next
   return `${next.replace(/\s+$/, '')}\n\n${block}\n`
 }
+
+/** Contenido sin el bloque de enlaces relacionados (para leerlo aparte). */
+export function withoutRelatedBlock(content: string): string {
+  return extractRelatedBlock(content) ? content.replace(BLOCK, '\n') : content
+}
+
+/** Líneas del bloque ("- [[...]]"), sin el encabezado. */
+export function relatedLines(content: string): string[] {
+  const block = extractRelatedBlock(content)
+  return block
+    ? block
+        .split('\n')
+        .slice(1)
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : []
+}
+
+/** Quita líneas del bloque; si se queda vacío, quita también el encabezado. */
+export function removeRelatedLines(content: string, remove: (line: string) => boolean): string {
+  const lines = relatedLines(content)
+  const keep = lines.filter((l) => !remove(l))
+  if (keep.length === lines.length) return content
+  const body = content.replace(BLOCK, '').replace(/\s+$/, '')
+  return keep.length ? `${body}\n\n${RELATED_HEADING}\n${keep.join('\n')}\n` : `${body}\n`
+}

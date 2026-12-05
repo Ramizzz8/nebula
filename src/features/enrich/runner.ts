@@ -30,6 +30,18 @@ export const needsSummary = (n: Note) =>
   !n.enrichment || n.enrichment.contentHash !== contentHash(n)
 export const needsLinks = (n: Note) => !!n.enrichment && !n.enrichment.linksAt
 
+/**
+ * Etiquetas que puso la IA en un enriquecimiento anterior. Las notas
+ * enriquecidas antes de guardar esto: en los chats importados todas las
+ * etiquetas son de la IA (las exportaciones no traen etiquetas); en las demás
+ * no se puede saber y se conservan.
+ */
+export function aiTags(n: Note): string[] {
+  if (!n.enrichment) return []
+  if (n.enrichment.tags) return n.enrichment.tags
+  return n.source === 'claude' || n.source === 'chatgpt' ? n.tags : []
+}
+
 export type RunPhase = 'idle' | 'summary' | 'links' | 'paused' | 'done' | 'cancelled' | 'error'
 
 export type RunProgress = {
@@ -221,15 +233,17 @@ export class EnrichRunner {
       return
     }
     const tags = groundTags(parsed.tags, vocabulary, fresh, parsed.summary)
+    const previous = new Set(aiTags(fresh))
     await this.opts.save([
       {
         ...fresh,
         summary: parsed.summary,
-        tags: [...new Set([...fresh.tags, ...tags])],
+        tags: [...new Set([...fresh.tags.filter((t) => !previous.has(t)), ...tags])],
         enrichment: {
           model: this.opts.model,
           at: new Date().toISOString(),
           contentHash: contentHash(fresh),
+          tags,
         },
       },
     ])

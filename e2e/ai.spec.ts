@@ -106,7 +106,13 @@ test('conectar una IA, enriquecer y aceptar un enlace sugerido', async ({ page }
   const suggestions = reader.getByRole('region', { name: 'Enlaces sugeridos por la IA' })
   await suggestions.getByRole('button', { name: /^Aceptar enlace a/ }).click()
   await expect(suggestions).toBeHidden()
-  await expect(reader.locator('.markdown')).toContainText('Notas relacionadas')
+  const related = reader.getByRole('region', { name: 'Notas relacionadas' })
+  await expect(related).toBeVisible()
+  await expect(reader.locator('.markdown')).not.toContainText('Notas relacionadas')
+
+  // Un enlace aceptado se puede quitar.
+  await related.getByRole('button', { name: /^Quitar enlace a/ }).click()
+  await expect(related).toBeHidden()
 
   // Recargar: la conexión y el enriquecimiento siguen ahí.
   await page.reload()

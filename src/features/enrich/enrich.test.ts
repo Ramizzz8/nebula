@@ -16,8 +16,15 @@ import {
   summaryTagsMessages,
   tagVocabulary,
 } from './prompts'
-import { addRelatedLinks, extractRelatedBlock, keepRelatedBlock } from './related'
-import { EnrichRunner, needsLinks, needsSummary } from './runner'
+import {
+  addRelatedLinks,
+  extractRelatedBlock,
+  keepRelatedBlock,
+  relatedLines,
+  removeRelatedLines,
+  withoutRelatedBlock,
+} from './related'
+import { EnrichRunner, contentHash, needsLinks, needsSummary } from './runner'
 
 describe('prompts', () => {
   it('parsea el JSON aunque venga envuelto en ``` o con razonamiento', () => {
@@ -61,6 +68,32 @@ describe('prompts', () => {
     ).toEqual(['recetas', 'legumbres'])
   })
 
+  it('una etiqueta reutilizada necesita TODAS sus palabras, como palabras y no como trozos', () => {
+    // Un chat sobre un vuelo que menciona "la web" y "la aplicación" de la aerolínea.
+    const note = makeNote('1', {
+      title: 'Comprar un vuelo a Madrid',
+      content: 'Lo compré en la web de la aerolínea, la aplicación iba lenta. Mira el website.',
+    })
+    const vocab = ['desarrollo-de-aplicaciones-web', 'web', 'viajes', 'españa', 'madrid']
+    expect(
+      groundTags(
+        ['desarrollo-de-aplicaciones-web', 'web', 'españa', 'madrid', 'vuelos'],
+        vocab,
+        note,
+        'Compra de un vuelo.',
+      ),
+    ).toEqual(['web', 'madrid', 'vuelos'])
+    // "web" no vale si solo aparece dentro de otra palabra.
+    const other = makeNote('2', { title: 'Mi website', content: 'Un website nuevo.' })
+    expect(groundTags(['web'], vocab, other, '')).toEqual([])
+  })
+
+  it('el prompt pide etiquetas del tema, no de la persona, y lista el vocabulario en orden alfabético', () => {
+    const [system, user] = summaryTagsMessages(makeNote('1'), ['zeta', 'alfa'])
+    expect(system.content).toMatch(/no quién es la persona/)
+    expect(user.content).toContain('Etiquetas existentes: alfa, zeta')
+  })
+
   it('un enlace solo vale si comparte alguna etiqueta', () => {
     const a = makeNote('a', { tags: ['vps', 'caddy'] })
     expect(sharesTopic(a, makeNote('b', { tags: ['vps'] }))).toBe(true)
@@ -83,6 +116,15 @@ describe('enlaces aceptados (sección «Notas relacionadas»)', () => {
     const twice = addRelatedLinks(once, ['[[A]]', '[[B]]'])
     expect(twice).toBe('Texto.\n\n## Notas relacionadas\n- [[A]]\n- [[B]]\n')
     expect(extractRelatedBlock(twice)).toBe('## Notas relacionadas\n- [[A]]\n- [[B]]')
+  })
+
+  it('quita líneas del bloque y, si se vacía, también el encabezado', () => {
+    const content = addRelatedLinks('Texto.', ['[[Beta]]', '[[Gamma]]'])
+    expect(relatedLines(content)).toEqual(['- [[Beta]]', '- [[Gamma]]'])
+    expect(withoutRelatedBlock(content).trim()).toBe('Texto.')
+    const one = removeRelatedLines(content, (l) => l.includes('Beta'))
+    expect(relatedLines(one)).toEqual(['- [[Gamma]]'])
+    expect(removeRelatedLines(one, () => true)).toBe('Texto.\n')
   })
 
   it('no confunde un encabezado igual en mitad de la nota', () => {
@@ -219,6 +261,41 @@ describe('EnrichRunner', () => {
     expect(result.usage.inputTokens).toBe(300)
   })
 
+  it('al rehacer una nota sustituye las etiquetas de la IA y conserva las del usuario', async () => {
+    const { provider } = fakeProvider()
+    const [a, b] = vpsNotes()
+    const old = {
+      ...a,
+      tags: ['mia', 'desarrollo-de-aplicaciones-web'],
+      summary: 'Viejo.',
+      enrichment: {
+        model: 'viejo',
+        at: 'x',
+        contentHash: '', // marcada para rehacer
+        tags: ['desarrollo-de-aplicaciones-web'],
+      },
+    }
+    const { runner, store } = harness([old, b], provider)
+    await runner.run()
+    expect(store.a.tags).toEqual(['mia', 'vps', 'servidor-web'])
+    expect(store.a.enrichment?.tags).toEqual(['vps', 'servidor-web'])
+    expect(store.a.enrichment?.contentHash).toBe(contentHash(store.a))
+  })
+
+  it('en chats enriquecidos antes de guardar qué etiquetas eran de la IA, se sustituyen todas', async () => {
+    const { provider } = fakeProvider()
+    const [a, b] = vpsNotes()
+    const old = {
+      ...a,
+      source: 'chatgpt' as const,
+      tags: ['españa'],
+      enrichment: { model: 'viejo', at: 'x', contentHash: '' },
+    }
+    const { runner, store } = harness([old, b], provider)
+    await runner.run()
+    expect(store.a.tags).toEqual(['vps', 'servidor-web'])
+  })
+
   it('reintenta tras un 429 respetando Retry-After', async () => {
     const { provider, complete } = fakeProvider({
       fail: (n) => (n === 1 ? new AIError('rate-limit', 'límite', { retryAfterMs: 1234 }) : null),
@@ -278,7 +355,6 @@ describe('EnrichRunner', () => {
 describe('aceptar y rechazar sugerencias (store)', () => {
   it('aceptar escribe el [[enlace]], lo resuelve y no deja la nota pendiente de enriquecer', async () => {
     const { useNotesStore } = await import('../../stores/notesStore')
-    const { contentHash } = await import('./runner')
     const a = makeNote('a', { title: 'Alfa', path: 'Notas/Alfa.md', suggestedLinks: ['b', 'c'] })
     const enriched = {
       ...a,
@@ -299,5 +375,35 @@ describe('aceptar y rechazar sugerencias (store)', () => {
     note = useNotesStore.getState().notes.a
     expect(note.suggestedLinks).toBeUndefined()
     expect(note.rejectedLinks).toEqual(['c'])
+  })
+
+  it('quitar un enlace aceptado lo borra de la nota y no se vuelve a sugerir', async () => {
+    const { useNotesStore } = await import('../../stores/notesStore')
+    const a = makeNote('a', { title: 'Alfa', path: 'Notas/Alfa.md', suggestedLinks: ['b', 'c'] })
+    const b = makeNote('b', { title: 'Beta', path: 'Notas/Beta.md' })
+    const c = makeNote('c', { title: 'Gamma', path: 'Notas/Gamma.md' })
+    useNotesStore.setState({ notes: { a, b, c } })
+    await useNotesStore.getState().acceptLinks('a', ['b', 'c'])
+
+    await useNotesStore.getState().removeRelatedLink('a', 'b')
+    const note = useNotesStore.getState().notes.a
+    expect(relatedLines(note.content)).toEqual(['- [[Gamma]]'])
+    expect(note.links).toEqual(['c'])
+    expect(note.rejectedLinks).toEqual(['b'])
+  })
+
+  it('marcar para rehacer deja las notas enriquecidas como pendientes', async () => {
+    const { useNotesStore } = await import('../../stores/notesStore')
+    const a = makeNote('a')
+    const done = {
+      ...a,
+      enrichment: { model: 'm', at: 'x', contentHash: contentHash(a), linksAt: 'y' },
+    }
+    const fresh = makeNote('b')
+    useNotesStore.setState({ notes: { a: done, b: fresh } })
+    await useNotesStore.getState().markForRedo(['a', 'b'])
+    const { notes } = useNotesStore.getState()
+    expect(needsSummary(notes.a)).toBe(true)
+    expect(notes.b).toBe(fresh)
   })
 })

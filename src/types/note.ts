@@ -47,6 +47,8 @@ export type Enrichment = {
   contentHash: string
   /** Cuándo se buscaron enlaces sugeridos. */
   linksAt?: string
+  /** Etiquetas que puso la IA (al rehacer, se sustituyen; las del usuario se quedan). */
+  tags?: string[]
 }
 
 export type GraphNode = { id: string; title: string; group: string; size: number }

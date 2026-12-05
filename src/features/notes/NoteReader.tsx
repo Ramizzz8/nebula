@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
+import { RELATED_HEADING, relatedLines, withoutRelatedBlock } from '../enrich/related'
 import { KIND_LABEL, SOURCE_LABEL, formatDate } from '../../lib/format'
+import { extractWikiLinks } from '../../lib/wikilinks'
 import { useNotesStore } from '../../stores/notesStore'
 import type { Note } from '../../types/note'
 import { Markdown } from './Markdown'
@@ -54,7 +56,12 @@ export function NoteReader({ note }: { note: Note }) {
       {/* key: al cambiar de nota se vuelve a montar y se lee desde arriba. */}
       <div key={note.id} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <SuggestedLinks note={note} />
-        <Markdown content={note.content} resolve={resolve} onOpenNote={onOpenNote} />
+        <Markdown
+          content={withoutRelatedBlock(note.content)}
+          resolve={resolve}
+          onOpenNote={onOpenNote}
+        />
+        <RelatedLinks note={note} resolve={resolve} />
         <section
           aria-label="Enlaces entrantes"
           className="mt-8 border-t border-space-700/70 pt-4 text-sm"
@@ -156,6 +163,62 @@ function SuggestedLinks({ note }: { note: Note }) {
         Al aceptar, se añade a la nota una sección «Notas relacionadas» con el [[enlace]], que
         también verás en Obsidian.
       </p>
+    </section>
+  )
+}
+
+/**
+ * «Notas relacionadas» (enlaces aceptados): se leen aparte del texto para
+ * poder quitarlos. En el fichero siguen siendo una lista de [[enlaces]].
+ */
+function RelatedLinks({
+  note,
+  resolve,
+}: {
+  note: Note
+  resolve: (target: string) => Note | undefined
+}) {
+  const openLinkedNote = useNotesStore((s) => s.openLinkedNote)
+  const removeRelatedLink = useNotesStore((s) => s.removeRelatedLink)
+  const lines = relatedLines(note.content)
+  if (!lines.length) return null
+  const items = lines.map((line) => {
+    const link = extractWikiLinks(line)[0]
+    const target = link && resolve(link.target)
+    return { line, target, label: target?.title ?? link?.alias ?? link?.target ?? line }
+  })
+
+  return (
+    <section aria-label="Notas relacionadas" className="mt-6 text-sm">
+      <h4 className="mb-2 font-medium text-star-100">{RELATED_HEADING.replace(/^#+\s*/, '')}</h4>
+      <ul className="space-y-1">
+        {items.map(({ line, target, label }) => (
+          <li key={line} className="flex items-center gap-2">
+            {target ? (
+              <button
+                type="button"
+                onClick={() => openLinkedNote(target.id)}
+                className="min-w-0 flex-1 truncate text-left text-nebula-300 hover:text-nebula-400"
+                title={target.summary ?? target.title}
+              >
+                {label}
+              </button>
+            ) : (
+              <span className="min-w-0 flex-1 truncate text-star-500">{label}</span>
+            )}
+            {target && (
+              <button
+                type="button"
+                onClick={() => void removeRelatedLink(note.id, target.id)}
+                aria-label={`Quitar enlace a «${target.title}»`}
+                className="rounded-md px-2 py-1 text-xs text-star-500 hover:bg-space-700 hover:text-star-300"
+              >
+                Quitar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

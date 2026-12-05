@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Dialog } from '../../components/Dialog'
 import { Button, Field, Notice, inputClass } from '../../components/ui'
 import { plural } from '../../lib/plural'
@@ -46,14 +46,43 @@ function Setup({ onConnect }: { onConnect: () => void }) {
   const modelList = useAiStore((s) => (conn ? s.models[conn.id] : undefined))
   const notes = useNotesStore((s) => s.notes)
   const start = useEnrichStore((s) => s.start)
+  const markForRedo = useNotesStore((s) => s.markForRedo)
   const [limit, setLimit] = useState<number | ''>('')
+  const [redo, setRedo] = useState(false)
+  const [pricesFailed, setPricesFailed] = useState(false)
+
+  // La lista de modelos (con precios) solo vive en memoria: tras recargar, se
+  // vuelve a pedir para poder estimar el coste.
+  const needsPrices =
+    !!conn && !!conn.models.enrich && !modelList && presetById(conn.preset).publishesPrices
+  const canAsk = !!conn && !isLocked(conn, unlocked)
+  useEffect(() => {
+    if (!needsPrices || !canAsk || !conn) return
+    const provider = providerFor(conn, unlocked)
+    if (!provider) return
+    const ctrl = new AbortController()
+    provider
+      .listModels(ctrl.signal)
+      .then((models) => useAiStore.getState().setModels(conn.id, models))
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPricesFailed(true)
+      })
+    return () => ctrl.abort()
+  }, [needsPrices, canAsk, conn, unlocked])
 
   const all = useMemo(
     () => Object.values(notes).toSorted((a, b) => b.created.localeCompare(a.created)),
     [notes],
   )
   const pending = useMemo(() => all.filter((n) => needsSummary(n) || needsLinks(n)), [all])
-  const chosen = typeof limit === 'number' && limit > 0 ? pending.slice(0, limit) : pending
+  const enrichedCount = all.length - pending.length
+  // Rehacer: también las ya enriquecidas (p. ej. con un modelo mejor o tras
+  // cambiar las instrucciones). Primero las pendientes, luego las demás.
+  const pool = useMemo(
+    () => (redo ? [...pending, ...all.filter((n) => !pending.includes(n))] : pending),
+    [redo, pending, all],
+  )
+  const chosen = typeof limit === 'number' && limit > 0 ? pool.slice(0, limit) : pool
   const vocabulary = useMemo(() => tagVocabulary(all), [all])
 
   if (!conn)
@@ -74,7 +103,9 @@ function Setup({ onConnect }: { onConnect: () => void }) {
   const free = preset.local || isLocalUrl(conn.baseUrl)
   const pricing = modelList?.find((m) => m.id === model)?.pricing
   const estimate = estimateEnrichment(
-    { summary: chosen.filter(needsSummary), links: chosen.filter((n) => !needsSummary(n)) },
+    redo
+      ? { summary: chosen, links: [] }
+      : { summary: chosen.filter(needsSummary), links: chosen.filter((n) => !needsSummary(n)) },
     vocabulary,
     pricing,
     free || isFree(pricing),
@@ -110,23 +141,40 @@ function Setup({ onConnect }: { onConnect: () => void }) {
           : 'El contenido de las notas se envía a ese proveedor.'}
       </p>
 
-      {pending.length === 0 ? (
+      {pending.length === 0 && !redo && (
         <Notice tone="ok">
           Todas tus notas están enriquecidas. Las nuevas o modificadas aparecerán aquí.
         </Notice>
-      ) : (
+      )}
+
+      {enrichedCount > 0 && (
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            checked={redo}
+            onChange={(e) => setRedo(e.target.checked)}
+            className="mt-1 accent-nebula-500"
+          />
+          <span>
+            Rehacer también las ya enriquecidas ({enrichedCount}): resumen, etiquetas de la IA y
+            enlaces sugeridos nuevos. Tus etiquetas y los enlaces que ya aceptaste se conservan.
+          </span>
+        </label>
+      )}
+
+      {pool.length > 0 && (
         <>
           <Field
             label="Máximo de notas"
-            hint={`Hay ${plural(pending.length, 'nota pendiente', 'notas pendientes')} (se empieza por las más recientes). Déjalo vacío para hacerlas todas.`}
+            hint={`${redo ? `Hay ${plural(pool.length, 'nota', 'notas')}` : `Hay ${plural(pending.length, 'nota pendiente', 'notas pendientes')}`} (se empieza por ${redo && pending.length ? 'las pendientes y luego ' : ''}las más recientes). Déjalo vacío para hacerlas todas.`}
           >
             <input
               type="number"
               min={1}
-              max={pending.length}
+              max={pool.length}
               value={limit}
               onChange={(e) => setLimit(e.target.value ? Math.max(1, Number(e.target.value)) : '')}
-              placeholder={String(pending.length)}
+              placeholder={String(pool.length)}
               className={`${inputClass} max-w-40`}
             />
           </Field>
@@ -145,7 +193,11 @@ function Setup({ onConnect }: { onConnect: () => void }) {
                 ? 'Gratis'
                 : estimate.cost !== null
                   ? `Coste aproximado: ${formatUsd(estimate.cost)}`
-                  : 'Coste: no se puede estimar (este proveedor no publica precios por modelo).'}
+                  : needsPrices && !pricesFailed && canAsk
+                    ? 'Consultando precios…'
+                    : needsPrices
+                      ? 'Coste: no se han podido consultar los precios del modelo.'
+                      : 'Coste: no se puede estimar (este proveedor no publica precios por modelo).'}
             </p>
             <p className="text-xs text-star-500">
               Es una aproximación. Los modelos que «razonan» gastan además tokens internos que no se
@@ -163,9 +215,10 @@ function Setup({ onConnect }: { onConnect: () => void }) {
             <Button
               variant="primary"
               disabled={locked}
-              onClick={() => {
+              onClick={async () => {
                 const provider = providerFor(conn, unlocked)
                 if (!provider) return
+                if (redo) await markForRedo(chosen.filter((n) => !needsSummary(n)).map((n) => n.id))
                 start({
                   provider,
                   model,
