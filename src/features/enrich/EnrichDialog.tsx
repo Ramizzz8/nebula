@@ -40,6 +40,26 @@ export function EnrichDialog() {
   )
 }
 
+/** Qué notas entran en el lote. */
+type Mode = 'pending' | 'redo' | 'all'
+
+function modeOptions(pending: number, enriched: number) {
+  const options: { mode: Mode; label: string; hint: string }[] = [
+    { mode: 'pending', label: `Pendientes (${pending})`, hint: 'Las que aún no tienen resumen.' },
+    {
+      mode: 'redo',
+      label: `Rehacer las ya enriquecidas (${enriched})`,
+      hint: 'Resumen, etiquetas de la IA y enlaces sugeridos nuevos. Tus etiquetas y los enlaces que ya aceptaste se conservan.',
+    },
+    {
+      mode: 'all',
+      label: `Todas (${pending + enriched})`,
+      hint: 'Primero las pendientes y después rehace las demás.',
+    },
+  ]
+  return pending > 0 ? options : options.filter((o) => o.mode === 'redo')
+}
+
 function Setup({ onConnect }: { onConnect: () => void }) {
   const conn = useActiveConnection()
   const unlocked = useAiStore((s) => s.unlocked)
@@ -48,7 +68,7 @@ function Setup({ onConnect }: { onConnect: () => void }) {
   const start = useEnrichStore((s) => s.start)
   const markForRedo = useNotesStore((s) => s.markForRedo)
   const [limit, setLimit] = useState<number | ''>('')
-  const [redo, setRedo] = useState(false)
+  const [mode, setMode] = useState<Mode>('pending')
   const [pricesFailed, setPricesFailed] = useState(false)
 
   // La lista de modelos (con precios) solo vive en memoria: tras recargar, se
@@ -75,14 +95,15 @@ function Setup({ onConnect }: { onConnect: () => void }) {
     [notes],
   )
   const pending = useMemo(() => all.filter((n) => needsSummary(n) || needsLinks(n)), [all])
-  const enrichedCount = all.length - pending.length
-  // Rehacer: también las ya enriquecidas (p. ej. con un modelo mejor o tras
-  // cambiar las instrucciones). Primero las pendientes, luego las demás.
-  const pool = useMemo(
-    () => (redo ? [...pending, ...all.filter((n) => !pending.includes(n))] : pending),
-    [redo, pending, all],
-  )
+  // Rehacer: las ya enriquecidas otra vez (p. ej. con un modelo mejor o tras
+  // cambiar las instrucciones). En «todas», primero las pendientes.
+  const enriched = useMemo(() => {
+    const p = new Set(pending)
+    return all.filter((n) => !p.has(n))
+  }, [all, pending])
+  const pool = mode === 'pending' ? pending : mode === 'redo' ? enriched : [...pending, ...enriched]
   const chosen = typeof limit === 'number' && limit > 0 ? pool.slice(0, limit) : pool
+  const redo = mode !== 'pending'
   const vocabulary = useMemo(() => tagVocabulary(all), [all])
 
   if (!conn)
@@ -103,9 +124,11 @@ function Setup({ onConnect }: { onConnect: () => void }) {
   const free = preset.local || isLocalUrl(conn.baseUrl)
   const pricing = modelList?.find((m) => m.id === model)?.pricing
   const estimate = estimateEnrichment(
-    redo
-      ? { summary: chosen, links: [] }
-      : { summary: chosen.filter(needsSummary), links: chosen.filter((n) => !needsSummary(n)) },
+    {
+      // Las que se rehacen se resumen de nuevo, como las pendientes de resumen.
+      summary: chosen.filter((n) => needsSummary(n) || (redo && !needsLinks(n))),
+      links: chosen.filter((n) => !needsSummary(n) && needsLinks(n)),
+    },
     vocabulary,
     pricing,
     free || isFree(pricing),
@@ -147,26 +170,36 @@ function Setup({ onConnect }: { onConnect: () => void }) {
         </Notice>
       )}
 
-      {enrichedCount > 0 && (
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            checked={redo}
-            onChange={(e) => setRedo(e.target.checked)}
-            className="mt-1 accent-nebula-500"
-          />
-          <span>
-            Rehacer también las ya enriquecidas ({enrichedCount}): resumen, etiquetas de la IA y
-            enlaces sugeridos nuevos. Tus etiquetas y los enlaces que ya aceptaste se conservan.
-          </span>
-        </label>
+      {enriched.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 font-medium text-star-100">Qué notas</legend>
+          {modeOptions(pending.length, enriched.length).map((o) => (
+            <label key={o.mode} className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="enrich-mode"
+                value={o.mode}
+                checked={mode === o.mode}
+                onChange={() => {
+                  setMode(o.mode)
+                  setLimit('')
+                }}
+                className="mt-1 accent-nebula-500"
+              />
+              <span className="text-xs text-star-500">
+                <strong className="block text-sm font-normal text-star-100">{o.label}</strong>
+                {o.hint}
+              </span>
+            </label>
+          ))}
+        </fieldset>
       )}
 
       {pool.length > 0 && (
         <>
           <Field
             label="Máximo de notas"
-            hint={`${redo ? `Hay ${plural(pool.length, 'nota', 'notas')}` : `Hay ${plural(pending.length, 'nota pendiente', 'notas pendientes')}`} (se empieza por ${redo && pending.length ? 'las pendientes y luego ' : ''}las más recientes). Déjalo vacío para hacerlas todas.`}
+            hint={`Hay ${plural(pool.length, 'nota', 'notas')} (se empieza por ${mode === 'all' && pending.length ? 'las pendientes y luego ' : ''}las más recientes). Déjalo vacío para hacerlas todas.`}
           >
             <input
               type="number"
@@ -218,7 +251,10 @@ function Setup({ onConnect }: { onConnect: () => void }) {
               onClick={async () => {
                 const provider = providerFor(conn, unlocked)
                 if (!provider) return
-                if (redo) await markForRedo(chosen.filter((n) => !needsSummary(n)).map((n) => n.id))
+                if (redo)
+                  await markForRedo(
+                    chosen.filter((n) => !needsSummary(n) && !needsLinks(n)).map((n) => n.id),
+                  )
                 start({
                   provider,
                   model,

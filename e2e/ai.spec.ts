@@ -120,4 +120,14 @@ test('conectar una IA, enriquecer y aceptar un enlace sugerido', async ({ page }
   await expect(page.getByRole('dialog', { name: 'Conexiones de IA' })).toContainText(
     'resúmenes: mini-1',
   )
+  await page.keyboard.press('Escape')
+
+  // Rehacer solo las ya enriquecidas.
+  await page.getByRole('button', { name: 'Enriquecer con IA' }).click()
+  const again = page.getByRole('dialog', { name: 'Enriquecer notas con IA' })
+  await expect(again.getByText('Todas tus notas están enriquecidas.')).toBeVisible()
+  await again.getByRole('radio', { name: /^Rehacer las ya enriquecidas \(2\)/ }).check()
+  await again.getByRole('button', { name: 'Empezar (2 notas)' }).click()
+  await expect(again.getByText('Terminado')).toBeVisible()
+  await expect(again.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
 })
